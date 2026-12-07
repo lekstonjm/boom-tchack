@@ -73,12 +73,12 @@
 
   /* ---------- Éditeur assisté ---------- */
   const PALETTE = [
-    ['Basses', ['Boum', 'B', 'P', 'Doum', 'Gou']],
-    ['Caisses', ['Pf', 'Tchak', 'K', 'Kch', 'PSH']],
+    ['Basses', ['Boum', 'B', 'P', 'Doum', 'Gummm', 'Bwammm']],
+    ['Caisses', ['Pf', 'Tchak', 'Tak', 'TAkatak', 'K', 'Kch', 'PSH']],
     ['Charleys', ['ts', 't', 'tsss', 's', 'tktk']],
-    ['Couleurs', ['mmm', 'wiki', 'cl', 'Pssh', 'Brrr']],
+    ['Couleurs', ['mmm', 'wiki', 'cl', 'Pssh', 'Brrr', 'BRoooww']],
     ['Silences', ['.', '...', '|']],
-    ['Techniques', [["'", 'écho', 1], ['^2', 'chop', 1], ['^3', 'chop', 1], ['+', 'accord', 1], ['!', 'accent', 1], ['*2', 'répète', 1], ['( )*2', 'groupe']]],
+    ['Techniques', [["'", 'écho', 1], ['^2', 'chop', 1], ['^3', 'chop', 1], ['+', 'accord', 1], ['!', 'accent', 1], ['*2', 'répète', 1], ['~', 'satur', 1], ['( )*2', 'groupe']]],
   ];
   function tint(word) {
     const u = B.parseWord(word).units.find(x => !x.rest);
@@ -105,7 +105,7 @@
       const m = B.metrics(parsed), c = m.counts;
       stats.innerHTML = parsed.steps.length ? [
         `${m.steps} temps`, `${m.hits} sons`, `${c.instruments} instruments`, c.chops && `${c.chops} chops`, c.flares && `${c.flares} flares`,
-        c.rolls && `${c.rolls} roulements`, c.chords && `${c.chords} accords`, c.echoes && `${c.echoes} échos`,
+        c.rolls && `${c.rolls} roulements`, c.chords && `${c.chords} accords`, c.echoes && `${c.echoes} échos`, c.effects && `${c.effects} effets`,
       ].filter(Boolean).map(t => `<span>${t}</span>`).join('') : '<span>Clique les bulles ou tape directement.</span>';
       if (opts.onChange) opts.onChange(parsed);
     }
@@ -138,6 +138,29 @@
   }
 
   /* ---------- Studio (mode libre) ---------- */
+  /* ---------- Bibliothèque de lignes (localStorage) + lien de partage ---------- */
+  const STORE = 'boomtchack.lignes';
+  const lib = {
+    all() { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; } },
+    put(list) { try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (e) { return false; } },
+    add(name, line) {
+      const list = lib.all().filter(x => x.name !== name);
+      list.unshift({ name, line, at: Date.now() });
+      return lib.put(list.slice(0, 200));
+    },
+    remove(name) { return lib.put(lib.all().filter(x => x.name !== name)); },
+  };
+  const stamp = () => new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+  function shareUrl(line) {
+    const u = new URL(location.href);
+    u.search = '?ligne=' + encodeURIComponent(line); u.hash = 'studio';
+    return u.href;
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+  }
+  const sharedLine = new URLSearchParams(location.search).get('ligne');
+
   const PRESETS = [
     ['Boom bap', 'Boum ts Pf ts Boum Boum Pf ts'],
     ['Boum tchak', 'BOUM . Tchak . boum Boum Tchak tsss'],
@@ -145,6 +168,9 @@
     ['Flare', "B ts Pf'' ts B Bts PF'' tsss"],
     ['Lip roll', 'Brrr ts Kch ts Brrr B Kch wiki'],
     ['Deux mesures', "(Boum ts Pf ts)*2 | B tk Kch' tk B+Tsss bb PF^3 Pssh"],
+    ['Takatak (intro militaire façon U2)', 'B+TAkatak TAK TAK TAK B+TAkatak TAK TAK TAK', 100],
+    ['Basse 808', 'Gummmm ts Pf ts Bwammm . Pf tsss | Gummmm ts Pf Gum . Bwammmm Pf+TAK tsss', 80],
+    ['Brostep', 'BRoooowww . TAK . Gummm+BRooow wikiwikiwik~ TAK^2 Pssh | BRoooowww tk TAK wikiwik~ Grrraaaw . TAK^3 wikiwikiwik~', 140],
   ];
   function studio() {
     show(false);
@@ -157,8 +183,45 @@
         <label class="bpm">BPM <input type="range" id="bpm" min="60" max="160" value="${state.bpm}"><span id="bpmv">${state.bpm}</span></label>
         <select id="preset" class="btn y" aria-label="Exemples"><option value="">Exemples…</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select>
       </div>
-      <div id="ed"></div>`;
-    const ed = editor($('#ed'), { value: PRESETS[0][1], onEnter: play });
+      <div id="ed"></div>
+      <h3 class="sub">Mes lignes</h3>
+      <div class="row">
+        <input class="line nm" id="nm" maxlength="40" placeholder="Nom de la ligne" aria-label="Nom de la ligne">
+        <button class="btn y" id="save" type="button">Sauver</button>
+        <button class="btn alt" id="share" type="button">Copier le lien</button>
+      </div>
+      <p class="note" id="msg" aria-live="polite"></p>
+      <ul class="lib" id="lib"></ul>`;
+    const ed = editor($('#ed'), { value: sharedLine || PRESETS[0][1], onEnter: play });
+    const msg = t => { $('#msg').textContent = t; };
+    function renderLib() {
+      const list = lib.all();
+      $('#lib').innerHTML = list.length ? list.map((x, i) => `<li>
+          <div><b>${esc(x.name)}</b><code>${esc(x.line)}</code></div>
+          <span class="row"><button class="btn y" type="button" data-load="${i}">Charger</button>
+          <button class="btn" type="button" data-del="${i}" aria-label="Supprimer ${esc(x.name)}">Suppr.</button></span></li>`).join('')
+        : '<li class="empty">Aucune ligne sauvée pour l\'instant. Donne un nom à ta ligne et presse « Sauver ».</li>';
+    }
+    $('#save').onclick = () => {
+      const line = ed.input.value.trim();
+      if (!line) return msg('Rien à sauver : la ligne est vide.');
+      const name = $('#nm').value.trim() || 'Ligne du ' + stamp();
+      if (lib.add(name, line)) { msg(`« ${name} » est sauvée dans ce navigateur.`); burst('SAUVÉ !'); $('#nm').value = ''; }
+      else msg('Impossible d\'enregistrer ici (stockage bloqué). Utilise « Copier le lien ».');
+      renderLib();
+    };
+    $('#share').onclick = async () => {
+      const url = shareUrl(ed.input.value.trim());
+      if (await copy(url)) msg('Lien copié : envoie-le, la ligne s\'ouvrira dans le Studio.');
+      else { $('#nm').value = url; $('#nm').select(); msg('Copie le lien sélectionné dans le champ du nom.'); }
+    };
+    $('#lib').onclick = ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const list = lib.all();
+      if (b.dataset.load) { const x = list[+b.dataset.load]; if (x) { ed.set(x.line); $('#nm').value = x.name; msg(`« ${x.name} » chargée.`); } }
+      if (b.dataset.del) { const x = list[+b.dataset.del]; if (x) { lib.remove(x.name); msg(`« ${x.name} » supprimée.`); renderLib(); } }
+    };
+    renderLib();
     function play() {
       say('Ça tourne ! Modifie la ligne pendant la boucle.');
       player.play(ed.parsed, {
@@ -169,7 +232,11 @@
     $('#play').onclick = play;
     $('#stop').onclick = () => { player.stop(); ed.highlight(-1); };
     $('#bpm').oninput = ev => { state.bpm = +ev.target.value; $('#bpmv').textContent = state.bpm; };
-    $('#preset').onchange = ev => { if (ev.target.value !== '') ed.set(PRESETS[ev.target.value][1]); };
+    $('#preset').onchange = ev => {
+      const p = PRESETS[ev.target.value]; if (!p) return;
+      ed.set(p[1]);
+      if (p[2]) { state.bpm = p[2]; $('#bpm').value = p[2]; $('#bpmv').textContent = p[2]; }
+    };
     say('Écris une ligne, presse « Jouer ». Entrée relance aussi.');
   }
 
@@ -195,7 +262,8 @@
       <div class="row"><span class="cartouche" id="phase">En attente</span><span id="secs"></span></div>
       <div class="timer"><i id="bar"></i></div>
       <div id="ed"></div>
-      <div class="row" style="margin-top:10px"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
+        <button class="btn y" id="keep" type="button" hidden>Sauver ma dernière ligne</button></div>
       <div class="cards" id="cards"></div><div class="total" id="total"></div>`;
     let submit = null;
     const ed = editor($('#ed'), { onEnter: () => submit && submit() });
@@ -258,6 +326,11 @@
           $('#said').textContent = prev ? 'Réponds à : ' + prev.text : 'À toi d\'ouvrir le round !';
           say(`${names[who]} : écris ta ligne et DROP !`);
           ({ line, timeUsed } = await human(ed, setSubmit, limit, alive));
+          if (line) {
+            const name = `${names[who]} · battle du ${stamp()}`, kept = line;
+            $('#keep').hidden = false;
+            $('#keep').onclick = () => { if (lib.add(name, kept)) { burst('SAUVÉ !'); say(`Ligne sauvée : retrouve-la dans le Studio, « Mes lignes ».`); } };
+          }
         }
         if (!alive()) return;
         const parsed = B.parseLine(line);

@@ -16,7 +16,9 @@
   const INSTRUMENTS = {
     kick:    { name: 'Grosse caisse', color: '#E8202A' },
     tom:     { name: 'Tom', color: '#FF7A1A' },
-    ltom:    { name: 'Tom basse', color: '#B8321A' },
+    sub:     { name: 'Sub-basse 808', color: '#8B0A3A' },
+    growl:   { name: 'Growl brostep', color: '#00B37A' },
+    tak:     { name: 'Caisse claire Tak', color: '#0050D0' },
     snare:   { name: 'Caisse claire Pf', color: '#19A7F0' },
     clap:    { name: 'Clap Tchak', color: '#2B5BFF' },
     ksnare:  { name: 'Caisse K', color: '#0FA3A3' },
@@ -37,8 +39,8 @@
     ['pff', 'snare'], ['pf', 'snare'], ['ph', 'snare'], ['ps', 'snare'],
     ['kh', 'inward'], ['kf', 'inward'], ['ts', 'hat'], ['tz', 'hat'],
     ['sh', 'ohat'], ['ch', 'ohat'], ['cl', 'click'], ['kl', 'click'], ['tl', 'click'],
-    ['hm', 'hum'], ['wh', 'scratch'], ['gu', 'ltom'], ['bb', 'kick'], ['qu', 'ksnare'],
-    ['b', 'kick'], ['p', 'kick'], ['d', 'tom'], ['g', 'ltom'], ['t', 'hat'],
+    ['hm', 'hum'], ['wh', 'scratch'], ['bw', 'sub'], ['gw', 'sub'], ['bb', 'kick'], ['qu', 'ksnare'],
+    ['b', 'kick'], ['p', 'kick'], ['d', 'tom'], ['g', 'sub'], ['t', 'hat'],
     ['s', 'shaker'], ['f', 'breath'], ['k', 'ksnare'], ['c', 'ksnare'], ['q', 'ksnare'],
     ['x', 'ksnare'], ['l', 'click'], ['m', 'hum'], ['n', 'hum'], ['h', 'breath'],
     ['w', 'scratch'], ['z', 'scratch'], ['v', 'scratch'], ['j', 'scratch'], ['r', 'breath'],
@@ -50,8 +52,9 @@
     ['i', 1.35], ['y', 1.35], ['î', 1.35], ['ï', 1.35], ['é', 1.2], ['e', 1.08], ['è', 1.1], ['ê', 1.1],
     ['a', 1], ['à', 1], ['â', 1], ['o', 0.88], ['ô', 0.88], ['u', 0.82], ['û', 0.82], ['ù', 0.82],
   ];
-  const CODAS = 'kctpmn';
-  const SNARES = ['snare', 'clap', 'ksnare', 'inward'];
+  const CODAS = 'kctpmnw';
+  const GROWLERS = ['kick', 'sub', 'scratch', 'breath'];
+  const SNARES = ['snare', 'clap', 'ksnare', 'inward', 'tak'];
 
   function startsAt(list, s, i) {
     for (const e of list) if (s.startsWith(e[0], i)) return e;
@@ -83,6 +86,11 @@
         else errors.push("écho ' sans syllabe avant");
         i++; continue;
       }
+      if (ch === '~') {
+        units.forEach(u => { if (!u.rest) u.sat = true; });
+        if (!lastSyl()) errors.push('~ sans syllabe avant');
+        i++; continue;
+      }
       if (ch === '!') {
         const l = lastSyl();
         if (l) { l.vel = 1; l.text += '!'; }
@@ -111,7 +119,7 @@
           const next = startsAt(ONSETS, lc, i);
           if (lc[i] === 'c' && lc[i + 1] === 'k') { tail = 'stop'; i += 2; }
           else if (!next || next[0].length === 1) {
-            tail = 'mn'.includes(lc[i]) ? 'nasal' : 'stop';
+            tail = lc[i] === 'w' ? 'wah' : 'mn'.includes(lc[i]) ? 'nasal' : 'stop';
             const c = lc[i]; i++;
             while (lc[i] === c) { ext++; i++; }
           }
@@ -119,6 +127,8 @@
       }
 
       if (inst === 'hat' && ext > 0) inst = 'ohat';
+      if (onset === 't' && v) inst = 'tak';            // ta, tak, takatak : caisse claire
+      if (roll && v && GROWLERS.includes(inst)) inst = 'growl'; // BRoooww : growl brostep
       const text = src.slice(start, i);
       units.push({
         inst, text, onset, pitch, roll, tail,
@@ -140,7 +150,7 @@
     const rep = Math.min(16, Math.max(1, +(m[3] || 1)));
     const parts = body.split('+').filter(Boolean);
     const events = [];
-    let subdiv = 1, echo = false, roll = false;
+    let subdiv = 1, echo = false, roll = false, fx = false;
     parts.forEach((p, pi) => {
       const r = parseWord(p);
       r.errors.forEach(e => errors.push(tok + ' : ' + e));
@@ -152,10 +162,11 @@
         if (u.rest) return;
         if (u.echo) echo = true;
         if (u.roll) roll = true;
+        if (u.sat || u.inst === 'growl') fx = true;
         events.push(Object.assign({}, u, { t: k / n, dur: 1 / n, part: pi }));
       });
     });
-    const meta = { chop: chop > 1, subdiv, chord: parts.length > 1, echo, roll };
+    const meta = { chop: chop > 1, subdiv, chord: parts.length > 1, echo, roll, fx };
     const out = [];
     for (let r = 0; r < rep; r++) out.push(makeStep(tok, events.map(e => Object.assign({}, e)), meta));
     return out;
@@ -215,13 +226,14 @@
     const steps = parsed.steps.length;
     const evs = flatten(parsed);
     const insts = new Set(evs.map(e => e.inst));
-    let chops = 0, flares = 0, rolls = 0, chords = 0, echoes = 0;
+    let chops = 0, flares = 0, rolls = 0, chords = 0, echoes = 0, effects = 0;
     parsed.steps.forEach(s => {
       if (s.meta.subdiv > 1 || s.meta.chop) chops++;
       if (s.events.length >= 3) flares++;
       if (s.meta.roll) rolls++;
       if (s.meta.chord) chords++;
       if (s.meta.echo) echoes++;
+      if (s.meta.fx) effects++;
     });
     const vels = new Set(evs.map(e => e.vel >= 1 ? 'A' : e.vel >= 0.8 ? 'N' : 'G'));
     const offbeat = evs.filter(e => Math.abs(e.at - Math.round(e.at)) > 1e-6 || Math.round(e.at) % 2 === 1).length;
@@ -229,7 +241,7 @@
     let groove = 0;
     for (let b = 0; b < nBars; b++) {
       const at = k => parsed.steps[b * 8 + k] ? parsed.steps[b * 8 + k].events : [];
-      const kick = at(0).some(e => e.inst === 'kick' || e.inst === 'hum');
+      const kick = at(0).some(e => ['kick', 'hum', 'sub', 'growl'].includes(e.inst));
       const back = at(2).concat(at(6)).some(e => SNARES.includes(e.inst));
       groove += (kick ? 0.5 : 0) + (back ? 0.5 : 0);
     }
@@ -238,13 +250,13 @@
       steps, hits: evs.length,
       variety: clamp((insts.size - 1) / 6),
       density: clamp(evs.length / Math.max(1, steps) / 2),
-      technique: clamp((chops + flares * 1.5 + rolls * 1.5 + chords + echoes) / Math.max(4, steps * 0.7)),
+      technique: clamp((chops + flares * 1.5 + rolls * 1.5 + chords + echoes + effects) / Math.max(4, steps * 0.7)),
       dynamics: (vels.size - 1) / 2,
       syncopation: evs.length ? clamp(offbeat / evs.length * 1.6) : 0,
       groove: groove / nBars,
       length: clamp(steps / 8),
       valid: clamp(1 - parsed.errors.length * 3 / Math.max(6, len)),
-      counts: { chops, flares, rolls, chords, echoes, instruments: insts.size },
+      counts: { chops, flares, rolls, chords, echoes, effects, instruments: insts.size },
     };
   }
 

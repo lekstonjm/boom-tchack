@@ -41,12 +41,14 @@ syllabe = ATTAQUE  r*  VOYELLES  CODA?
 | Consonnes | Instrument | Exemples |
 |---|---|---|
 | `b` `p` `bb` | grosse caisse | `B`, `Boum`, `P` |
-| `d` / `g` `gu` | tom / tom basse | `Doum`, `Gou` |
+| `d` | tom | `Doum`, `Dou` |
+| `g` `bw` `gw` | sub-basse 808 | `Gummmm`, `Bwammm` |
 | `pf` `pff` `ps` `ph` | caisse claire « Pf » | `Pf`, `PFF` |
 | `tch` | clap « Tchak » | `Tchak`, `tcha` |
 | `k` `c` `q` `x` `qu` | caisse sèche (rim) | `K`, `ka` |
 | `kch` `kh` `kf` | caisse inspirée | `Kch` |
-| `t` `ts` `tz` | charley fermé | `t`, `ts`, `ti` |
+| `t` + voyelle | caisse claire sèche (militaire) | `Tak`, `TAkatak` |
+| `t` `ts` `tz` (sans voyelle) | charley fermé | `t`, `ts`, `tk` |
 | `tss…` `sh` `ch` | charley ouvert | `tsss`, `sh` |
 | `s` | shaker | `s`, `sss` |
 | `pssh` `psh` | crash | `Pssh` |
@@ -67,7 +69,9 @@ La voyelle règle la hauteur : `i`/`y` aigu → `é` → `e` → `a` neutre → 
 Une consonne après la voyelle qui n'ouvre pas une nouvelle syllabe est une **coda** :
 
 - `k`, `t`, `p`, `ck` : coupe sèche (`Tchak` est plus court que `Tcha`) ;
-- `m`, `n` : ajoute une queue de basse (`Boum` = kick + bourdon).
+- `m`, `n` : ajoute une queue de basse (`Boum` = kick + bourdon) ; sur une sub-basse,
+  répéter le `m` la fait tenir (`Gummmmm`) ;
+- `w` : « wah », le filtre se ferme en fin de son (`BRoooowww`).
 
 Principe d'**attaque maximale** : `tika` = `ti` + `ka` (deux sons), mais `tak` = un seul son
 fini sèchement. `boumtchak` = `boum` + `tchak`.
@@ -76,6 +80,9 @@ fini sèchement. `boumtchak` = `boum` + `tchak`.
 
 - Répéter la dernière lettre de l'attaque allonge : `tsss` (charley ouvert), `pfff`, `mmm`.
 - `r` après l'attaque = **roulement** (lip roll, trille) : `Brrr`, `Krr`.
+- `r` **suivi d'une voyelle** sur `b`, `g`, `w`, `v`, `z`, `f` = **growl brostep** : scies
+  désaccordées saturées, filtre qui wobble. Le nombre de `r` règle la vitesse du wobble :
+  `BRooow` lent, `BRRRooow` rapide.
 
 ## 4. La nuance par la typographie
 
@@ -96,10 +103,17 @@ Comme en BD, la taille des lettres, c'est le volume :
 | `K^3` | chop | hache le mot 3 fois dans son temps |
 | `Brrr` | roulement | trille rapide sur tout le temps |
 | `B+Tss` | accord | sons simultanés (frappe sténo) |
+| `wikiwikiwik~` | saturation | passe le mot dans la distorsion (brostep) |
 | `ts*4` | répétition | 4 temps identiques |
 | `(B ts Pf ts)*2` | groupe | répète un motif |
 
-## 6. Les modes de jeu (prototype)
+## 6. Sauvegarde et partage
+
+Le Studio garde les lignes dans le navigateur (« Mes lignes » : sauver, charger, supprimer).
+« Copier le lien » produit une adresse `?ligne=…` qui ouvre la ligne dans le Studio.
+En battle, « Sauver ma dernière ligne » range la réponse qu'on vient de poser.
+
+## 7. Les modes de jeu (prototype)
 
 1. **Studio** (libre) : on écrit, ça boucle, on modifie en direct (live coding). La palette
    de bulles insère le vocabulaire et les techniques au curseur.
@@ -120,7 +134,7 @@ Comme en BD, la taille des lettres, c'est le volume :
 Tout est pondéré par la longueur (au moins une mesure) et la validité (syllabes reconnues).
 Recopier la ligne de l'adversaire divise le score par trois.
 
-## 7. Pistes pour la suite
+## 8. Pistes pour la suite
 
 - **Mode QTE en défilement** : les syllabes arrivent sur une portée façon BD, on tape la
   touche (B, T, K…) au bon moment. Le clavier devient un clavier sténo (accords de touches).

@@ -1,7 +1,7 @@
 /* BOOM TCHACK — boîte à rythmes synthétisée (Web Audio, aucun sample). */
 (function (root) {
   'use strict';
-  let ctx = null, out = null, noiseBuf = null;
+  let ctx = null, out = null, noiseBuf = null, dist = null, bus = null;
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
@@ -9,20 +9,34 @@
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 4;
-    out = ctx.createGain(); out.gain.value = 0.9;
-    out.connect(comp).connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); // limiteur : les accents tapent sans écrêter
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+    out = ctx.createGain(); out.gain.value = 0.75;
+    out.connect(comp).connect(lim).connect(ctx.destination);
+    // bus de saturation (brostep) : gain -> waveshaper -> passe-bas -> sortie
+    const drive = ctx.createGain(); drive.gain.value = 3;
+    const shaper = ctx.createWaveShaper(); shaper.curve = curve(60); shaper.oversample = '4x';
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5200;
+    const trim = ctx.createGain(); trim.gain.value = 0.35;
+    drive.connect(shaper).connect(tone).connect(trim).connect(out);
+    dist = drive; bus = out;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   }
 
+  function curve(k) {
+    const n = 1025, c = new Float32Array(n); // impair : 0 en entrée donne 0 en sortie
+    for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); }
+    return c;
+  }
   function env(g, t, peak, attack, decay) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
   }
-  function gain(dest) { const g = ctx.createGain(); g.connect(dest || out); return g; }
+  function gain(dest) { const g = ctx.createGain(); g.connect(dest || bus); return g; }
   function osc(type, f, t, len, dest) {
     const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
     o.connect(dest); o.start(t); o.stop(t + len + 0.05); return o;
@@ -43,7 +57,33 @@
       const g = gain(); const len = 0.25 * d; env(g, t, v * 0.8, 0.003, len);
       const o = osc('sine', 230 * p, t, len, g); o.frequency.exponentialRampToValueAtTime(130 * p, t + len);
     },
-    ltom(t, v, p, d) { V.tom(t, v, p * 0.6, d * 1.3); },
+    sub(t, v, p, d) { // 808 : sinus grave qui glisse, saturé doucement par le compresseur
+      const g = gain(); const len = 0.45 * d; env(g, t, v * 1.1, 0.005, len);
+      const o = osc('sine', 110 * p, t, len, g); o.frequency.exponentialRampToValueAtTime(41 * p, t + 0.09);
+      const h = gain(); env(h, t, v * 0.25, 0.005, len * 0.8);
+      const o2 = osc('triangle', 82 * p, t, len, h); o2.frequency.exponentialRampToValueAtTime(41 * p, t + 0.09);
+      const c = gain(); env(c, t, v * 0.3, 0.001, 0.015); noise(t, 0.02, c, 'lowpass', 2000);
+    },
+    growl(t, v, p, d, e) { // brostep : scies désaccordées saturées, filtre qui wobble
+      const len = 0.35 * d, g = ctx.createGain(); env(g, t, v * 0.7, 0.01, len);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 9;
+      lp.connect(g); g.connect(dist);
+      const f = 55 * p;
+      [osc('sawtooth', f, t, len, lp), osc('square', f * 1.01, t, len, lp), osc('sawtooth', f * 0.5, t, len, lp)]
+        .forEach(o => o.frequency.exponentialRampToValueAtTime(f * 0.8, t + len));
+      const rate = 4 + 3 * ((e && e.roll) || 1); // plus de r = wobble plus rapide
+      const lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = rate; depth.gain.value = 900 * p;
+      lp.frequency.setValueAtTime(1100 * p, t);
+      lfo.connect(depth).connect(lp.frequency); lfo.start(t); lfo.stop(t + len + 0.05);
+      if (e && e.tail === 'wah') lp.frequency.linearRampToValueAtTime(250, t + len);
+    },
+    tak(t, v, p, d) { // caisse claire militaire : timbre + corps + timbre qui frise
+      const g = gain(); env(g, t, v, 0.001, 0.14 * d); noise(t, 0.2 * d, g, 'bandpass', 2600 * p, 0.9);
+      const b = gain(); env(b, t, v * 0.6, 0.001, 0.07); const o = osc('triangle', 240 * p, t, 0.09, b);
+      o.frequency.exponentialRampToValueAtTime(170 * p, t + 0.06);
+      const r = gain(); env(r, t + 0.005, v * 0.35, 0.004, 0.2 * d); noise(t, 0.25 * d, r, 'highpass', 4200);
+    },
     snare(t, v, p, d) {
       const g = gain(); env(g, t, v * 0.9, 0.002, 0.16 * d); noise(t, 0.2 * d, g, 'bandpass', 1900 * p, 0.8);
       const b = gain(); env(b, t, v * 0.35, 0.002, 0.06); osc('triangle', 190 * p, t, 0.08, b);
@@ -102,12 +142,17 @@
   // Joue un évènement de la grammaire au temps t ; span = durée disponible (s).
   function hit(e, t, span) {
     const fn = V[e.inst]; if (!fn) return;
+    bus = e.sat ? dist : out;
     const d = e.tail === 'stop' ? e.decay * 0.6 : e.decay;
-    if (e.roll) {
+    const vel = e.vel >= 1 ? 1.35 : e.vel; // les MAJUSCULES tapent fort
+    e = Object.assign({}, e, { vel });
+    if (e.roll && e.inst !== 'growl') {
       const n = Math.max(3, Math.round(span / 0.028));
       for (let i = 0; i < n; i++) fn(t + i * span / n, e.vel * (0.9 - 0.4 * i / n), e.pitch, 0.5, e);
     } else fn(t, e.vel, e.pitch, d, e);
-    if (e.tail === 'nasal' && e.inst !== 'hum') V.hum(t + 0.02, e.vel * 0.5, e.pitch, d * 0.8);
+    if (e.tail === 'nasal' && !['hum', 'sub', 'growl'].includes(e.inst)) V.hum(t + 0.02, e.vel * 0.5, e.pitch, d * 0.8);
+    if (e.tail === 'wah' && e.inst !== 'growl') V.scratch(t + span * 0.4, e.vel * 0.4, e.pitch * 0.7, d);
+    bus = out;
   }
 
   /* Séquenceur à anticipation : planifie l'audio, rappelle l'UI pile à l'heure. */
