@@ -33,8 +33,7 @@
           <path d="M128 42Q140 64 126 92" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
           <circle class="mouth" cx="124" cy="80" r="2" fill="none"/>
         </g>
-        <path d="M114 74l16-7l9 17l-16 7z" fill="#9aa0a6" stroke="#111" stroke-width="3"/>
-        <circle cx="134" cy="94" r="13" fill="#141018" stroke="${accent}" stroke-width="2"/>
+        <circle cx="132" cy="90" r="13" fill="#141018"/>
       </g></g>`;
   }
   $('#perfs').innerHTML = figure('p0', 160, false, '#FFD400') + figure('p1', 840, true, '#FF2E88');
@@ -51,10 +50,11 @@
     const p = mouth(who), dir = who ? -1 : 1, k = Math.max(0.6, Math.min(1.2, p.w / 900));
     const d = document.createElement('div');
     d.className = 'bubble' + (e.vel >= 1 ? ' acc' : '');
-    d.textContent = e.vel >= 1 ? e.text.toUpperCase() : e.text;
+    const acc = e.vel >= 1;
+    d.textContent = acc ? e.text.toUpperCase().replace(/!*$/, ' !') : e.text;
     const x = Math.max(40, Math.min(p.w - 40, p.x + dir * rnd(40, p.w * 0.3)));
     const y = Math.max(24, Math.min(p.h - 30, p.y + rnd(-p.h * 0.18, p.h * 0.22)));
-    d.style.cssText = `left:${x}px;top:${y}px;--fs:${Math.round((14 + e.vel * 24) * k)}px;--r:${rnd(-14, 14).toFixed(1)}deg;--c:${B.INSTRUMENTS[e.inst].color}`;
+    d.style.cssText = `left:${x}px;top:${y}px;--fs:${Math.round((acc ? 62 : 14 + e.vel * 24) * k)}px;--r:${rnd(-14, 14).toFixed(1)}deg;--c:${B.INSTRUMENTS[e.inst].color}`;
     d.addEventListener('animationend', () => d.remove());
     fx.append(d);
   }
@@ -86,7 +86,10 @@
   }
   function editor(host, opts) {
     host.innerHTML = `
-      <input class="line" id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ligne de beatbox">
+      <div class="edrow">
+        <input class="line" id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ligne de beatbox">
+        <button class="btn" type="button" id="clr">Effacer</button>
+      </div>
       <p class="errs" aria-live="polite"></p>
       <div class="grid"></div>
       <div class="stats"></div>
@@ -125,14 +128,23 @@
       const c = ev.target.closest('.chip');
       if (c && !input.disabled) insert(c.dataset.ins, !!c.dataset.glue);
     });
-    input.addEventListener('input', render);
+    // Effacer vide la ligne ; juste après, le même bouton la rétablit.
+    const clr = $('#clr', host);
+    let backup = null;
+    const setBackup = v => { backup = v; clr.textContent = v ? 'Rétablir' : 'Effacer'; };
+    clr.onclick = () => {
+      if (!input.value && backup) { input.value = backup; setBackup(null); }
+      else if (input.value) { setBackup(input.value); input.value = ''; }
+      render(); input.focus();
+    };
+    input.addEventListener('input', () => { if (backup && input.value) setBackup(null); render(); });
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter' && opts.onEnter) { ev.preventDefault(); opts.onEnter(); } });
     if (opts.value) input.value = opts.value;
     render();
     return {
       input, get parsed() { return parsed; },
-      set(v) { input.value = v; render(); },
-      enable(on) { input.disabled = !on; host.querySelectorAll('.chip').forEach(c => { c.disabled = !on; }); if (on) input.focus(); },
+      set(v) { input.value = v; setBackup(null); render(); },
+      enable(on) { input.disabled = !on; clr.disabled = !on; host.querySelectorAll('.chip').forEach(c => { c.disabled = !on; }); if (on) input.focus(); },
       highlight(i) { grid.querySelectorAll('.cell.on').forEach(c => c.classList.remove('on')); if (i >= 0 && grid.children[i]) grid.children[i].classList.add('on'); },
     };
   }
