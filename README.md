@@ -32,3 +32,8 @@ Spécification complète et pistes de game design : [docs/GRAMMAIRE.md](docs/GRA
 - `js/audio.js` : boîte à rythmes synthétisée et séquenceur.
 - `js/app.js` : interface et modes de jeu.
 - `css/style.css` : la direction artistique.
+
+## Publication
+
+Chaque push sur `main` publie le jeu sur GitHub Pages
+(workflow `.github/workflows/pages.yml`) : https://lekstonjm.github.io/boom-tchack/
