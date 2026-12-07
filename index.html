@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boom Tchack !</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Rubik:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1 class="logo"><span>BOOM</span> <span>TCHACK!</span></h1>
+  <nav class="tabs" id="tabs">
+    <button data-mode="studio" class="on">Studio</button>
+    <button data-mode="battle">Battle solo</button>
+    <button data-mode="versus">Versus</button>
+    <button data-mode="oreille">Oreille</button>
+  </nav>
+</header>
+
+<main>
+  <section class="stage" id="stage">
+    <svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <pattern id="brick" width="80" height="40" patternUnits="userSpaceOnUse">
+          <rect width="80" height="40" fill="#C2452D"/>
+          <path d="M0 19.5H80M0 39.5H80M40 0V19.5M0 20V40M80 20V40" stroke="#5A1D14" stroke-width="3"/>
+          <rect x="4" y="3" width="30" height="5" fill="#D8634A" opacity=".6"/>
+          <rect x="45" y="24" width="30" height="5" fill="#D8634A" opacity=".6"/>
+        </pattern>
+        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <circle cx="4.5" cy="4.5" r="2.2" fill="#000"/>
+        </pattern>
+        <pattern id="dotsW" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+          <circle cx="5" cy="5" r="1.6" fill="#fff"/>
+        </pattern>
+        <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+        </linearGradient>
+        <mask id="shadeMask"><rect width="1000" height="400" fill="url(#shade)"/></mask>
+      </defs>
+      <rect width="1000" height="400" fill="url(#brick)"/>
+      <rect width="1000" height="400" fill="url(#dots)" opacity=".28" mask="url(#shadeMask)"/>
+      <!-- tags -->
+      <g class="tags" font-family="Permanent Marker, cursive" stroke="#111" stroke-width="3" paint-order="stroke">
+        <text x="40" y="120" font-size="74" fill="#FF2E88" transform="rotate(-8 40 120)">BRONX</text>
+        <text x="420" y="92" font-size="52" fill="#19C3F0" transform="rotate(4 420 92)">TCHAK</text>
+        <text x="690" y="170" font-size="40" fill="#FFD400" transform="rotate(-5 690 170)">K-RR!</text>
+        <text x="300" y="200" font-size="30" fill="#fff" transform="rotate(-3 300 200)">b-boy 4 life</text>
+        <text x="820" y="80" font-size="46" fill="#8DE35A" transform="rotate(7 820 80)">ZIGI</text>
+        <text x="560" y="250" font-size="34" fill="#FF7A1A" transform="rotate(-6 560 250)">pff'f</text>
+      </g>
+      <g fill="#FF2E88"><rect x="70" y="122" width="5" height="34"/><rect x="132" y="112" width="4" height="22"/><rect x="200" y="105" width="5" height="40"/></g>
+      <g fill="#19C3F0"><rect x="450" y="97" width="4" height="26"/><rect x="520" y="102" width="5" height="18"/></g>
+      <!-- escalier de secours -->
+      <g stroke="#111" stroke-width="5" fill="none">
+        <path d="M600 0V60H960V0M600 60V130H960V60M620 60L700 130M940 60L860 0"/>
+        <path d="M600 40H960M600 110H960" stroke-width="3"/>
+        <path d="M620 40V60M660 40V60M700 40V60M740 40V60M780 40V60M820 40V60M860 40V60M900 40V60M940 40V60M620 110V130M660 110V130M700 110V130M740 110V130M780 110V130M820 110V130M860 110V130M900 110V130M940 110V130" stroke-width="2"/>
+      </g>
+      <!-- trottoir -->
+      <rect y="330" width="1000" height="70" fill="#4A4F5C"/>
+      <rect y="330" width="1000" height="70" fill="url(#dotsW)" opacity=".25"/>
+      <rect y="326" width="1000" height="8" fill="#111"/>
+      <path d="M0 365H1000" stroke="#2E323B" stroke-width="3"/>
+      <g id="perfs"></g>
+    </svg>
+    <div class="fx" id="fx"></div>
+    <div class="caption" id="caption">Écris une ligne, presse « Jouer ».</div>
+  </section>
+
+  <section class="panel" id="panel"></section>
+
+  <details class="panel help">
+    <summary>La grammaire Boom Tchack — antisèche</summary>
+    <div class="helpgrid">
+      <div>
+        <h3>Un mot = un temps</h3>
+        <p>Chaque mot séparé par un espace dure une croche. 8 mots = 1 mesure.<br>
+        <code>Boum ts Pf ts Boum Boum Pf ts</code></p>
+        <h3>Les consonnes choisissent le son</h3>
+        <ul>
+          <li><b>b p</b> grosse caisse — <b>d g</b> toms</li>
+          <li><b>pf ps</b> caisse claire — <b>tch</b> clap — <b>k</b> caisse sèche — <b>kch kh</b> caisse inspirée</li>
+          <li><b>t ts</b> charley fermé — <b>tsss sh</b> charley ouvert — <b>s</b> shaker — <b>pssh</b> crash</li>
+          <li><b>m n</b> basse — <b>w z v</b> scratch — <b>cl l</b> clic — <b>f h</b> souffle</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Les voyelles colorent</h3>
+        <p><b>i</b> aigu … <b>a</b> neutre … <b>ou</b> grave. Une consonne finale sèche (<b>k t p</b>) coupe le son, une nasale (<b>m n</b>) ajoute une queue de basse : <code>Boum</code>, <code>Tchak</code>.</p>
+        <h3>La casse, c'est la nuance</h3>
+        <p><code>boum</code> ghost · <code>Boum</code> normal · <code>BOUM</code> ou <code>B!</code> accent.</p>
+        <h3>Silence</h3>
+        <p><code>.</code> un temps de silence, <code>...</code> trois. Dans un mot : <code>B.t</code>.</p>
+      </div>
+      <div>
+        <h3>Techniques</h3>
+        <ul>
+          <li><b>Contraction</b> : <code>tktk</code> = 4 sons dans un temps.</li>
+          <li><b>Écho / flare</b> : <code>Pf''</code> rejoue la syllabe en ghost.</li>
+          <li><b>Chop</b> : <code>K^3</code> hache le mot 3 fois dans le temps.</li>
+          <li><b>Roulement</b> : <code>Brrr</code>, <code>Krr</code>.</li>
+          <li><b>Accord</b> (comme en sténo) : <code>B+Tss</code> joue ensemble.</li>
+          <li><b>Répétition</b> : <code>ts*4</code>, <code>(B ts Pf ts)*2</code>. <code>|</code> marque la mesure.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+</main>
+
+<script src="js/grammar.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

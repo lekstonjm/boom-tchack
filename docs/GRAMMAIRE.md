@@ -1,0 +1,136 @@
+# Boom Tchack — grammaire, vocabulaire et game design
+
+Document de travail. Rien n'est figé : c'est une base à discuter.
+
+## 1. L'idée de départ
+
+Les beatboxers notent déjà leurs routines avec des lettres (`B t K t`, la « Standard Beatbox
+Notation »). Boom Tchack va plus loin : au lieu d'une liste de symboles, on décrit une petite
+**phonologie**. N'importe quelle onomatopée qu'on peut lire à voix haute devient jouable, et
+sonne à peu près comme on la prononce.
+
+Le lien avec la **sténo** : en sténotypie, on frappe plusieurs touches ensemble (un accord) pour
+écrire une syllabe d'un coup, et on contracte les mots courants. Ici :
+
+- l'**accord** `B+Tss` joue plusieurs sons sur le même temps (comme une frappe sténo) ;
+- la **contraction** `tktk`, `boumtchak` met plusieurs sons dans un seul temps ;
+- les **abréviations** (`B`, `Pf`, `K`) et les **mots longs** (`Boum`, `Tchak`) sont
+  interchangeables : l'un est rapide à taper, l'autre est expressif.
+
+## 2. Le temps : un mot = une croche
+
+```
+Boum ts Pf ts Boum Boum Pf ts      ← 8 mots = 1 mesure en 4/4
+```
+
+- Les espaces séparent les **temps** (une croche chacun).
+- Toutes les syllabes d'un mot **se partagent son temps** : `tk` = 2 doubles-croches,
+  `tkt` = un triolet, `tktk` = 4 triples-croches.
+- `.` (ou `-`, `_`) = un temps de silence ; `...` = trois. Dans un mot : `B.t` = boum, silence, ts.
+- `|` sépare les mesures (affichage uniquement).
+
+## 3. La syllabe
+
+```
+syllabe = ATTAQUE  r*  VOYELLES  CODA?
+          (son)  (roulement) (couleur) (fin)
+```
+
+### Attaque : quel instrument
+
+| Consonnes | Instrument | Exemples |
+|---|---|---|
+| `b` `p` `bb` | grosse caisse | `B`, `Boum`, `P` |
+| `d` / `g` `gu` | tom / tom basse | `Doum`, `Gou` |
+| `pf` `pff` `ps` `ph` | caisse claire « Pf » | `Pf`, `PFF` |
+| `tch` | clap « Tchak » | `Tchak`, `tcha` |
+| `k` `c` `q` `x` `qu` | caisse sèche (rim) | `K`, `ka` |
+| `kch` `kh` `kf` | caisse inspirée | `Kch` |
+| `t` `ts` `tz` | charley fermé | `t`, `ts`, `ti` |
+| `tss…` `sh` `ch` | charley ouvert | `tsss`, `sh` |
+| `s` | shaker | `s`, `sss` |
+| `pssh` `psh` | crash | `Pssh` |
+| `cl` `kl` `tl` `l` | clic de langue | `cl` |
+| `m` `n` `hm` | basse bourdonnée | `mmm` |
+| `w` `z` `v` `j` `wh` | scratch | `wiki`, `zigi` |
+| `f` `h` `r` | souffle | `fff` |
+
+L'attaque est lue de façon **gloutonne** (la plus longue d'abord) : `tch` avant `ts` avant `t`.
+
+### Voyelles : la couleur
+
+La voyelle règle la hauteur : `i`/`y` aigu → `é` → `e` → `a` neutre → `o` → `u` → `ou` grave.
+`Boum` est plus grave que `Bim`. Une voyelle répétée (`Boooum`) allonge le son.
+
+### Coda : la fin
+
+Une consonne après la voyelle qui n'ouvre pas une nouvelle syllabe est une **coda** :
+
+- `k`, `t`, `p`, `ck` : coupe sèche (`Tchak` est plus court que `Tcha`) ;
+- `m`, `n` : ajoute une queue de basse (`Boum` = kick + bourdon).
+
+Principe d'**attaque maximale** : `tika` = `ti` + `ka` (deux sons), mais `tak` = un seul son
+fini sèchement. `boumtchak` = `boum` + `tchak`.
+
+### Allongement et roulement
+
+- Répéter la dernière lettre de l'attaque allonge : `tsss` (charley ouvert), `pfff`, `mmm`.
+- `r` après l'attaque = **roulement** (lip roll, trille) : `Brrr`, `Krr`.
+
+## 4. La nuance par la typographie
+
+Comme en BD, la taille des lettres, c'est le volume :
+
+| Écriture | Nuance |
+|---|---|
+| `boum` | ghost note (doux) |
+| `Boum` | normal |
+| `BOUM` ou `B!` | accent |
+
+## 5. Les techniques
+
+| Notation | Nom | Effet |
+|---|---|---|
+| `tktk`, `Bts` | contraction | plusieurs sons dans un temps |
+| `Pf''` | écho / flare | rejoue la syllabe précédente en ghost, de plus en plus doux |
+| `K^3` | chop | hache le mot 3 fois dans son temps |
+| `Brrr` | roulement | trille rapide sur tout le temps |
+| `B+Tss` | accord | sons simultanés (frappe sténo) |
+| `ts*4` | répétition | 4 temps identiques |
+| `(B ts Pf ts)*2` | groupe | répète un motif |
+
+## 6. Les modes de jeu (prototype)
+
+1. **Studio** (libre) : on écrit, ça boucle, on modifie en direct (live coding). La palette
+   de bulles insère le vocabulaire et les techniques au curseur.
+2. **Battle solo** contre MC Krash, au meilleur des 3 rounds. L'adversaire pose une ligne, tu
+   réponds sous chrono (Rookie 30 s, Pro 22 s, Légende 16 s).
+3. **Versus** : deux joueurs sur le même clavier, avec ou sans chrono (« vraie battle »).
+4. **Oreille** (QTE) : on entend une boucle, on choisit la bonne écriture parmi trois avant la
+   fin du chrono. C'est l'approche « jeu de rythme classique », et ça apprend la grammaire.
+
+### Les juges
+
+| Juge | Regarde |
+|---|---|
+| DJ Trame — Technique | chops, flares, roulements, accords, échos ; variété d'instruments ; densité |
+| Lady Bulle — Groove | kick sur le 1 et caisse sur les temps 2 et 4 ; syncopes ; nuances |
+| Grand Tag — Vitesse | temps restant au chrono ; ambition de la ligne |
+
+Tout est pondéré par la longueur (au moins une mesure) et la validité (syllabes reconnues).
+Recopier la ligne de l'adversaire divise le score par trois.
+
+## 7. Pistes pour la suite
+
+- **Mode QTE en défilement** : les syllabes arrivent sur une portée façon BD, on tape la
+  touche (B, T, K…) au bon moment. Le clavier devient un clavier sténo (accords de touches).
+- **Saisie sténo** : des accords de touches (ex. `S`+`K` = `Kch`) pour écrire plus vite que
+  lettre par lettre, et récompenser la vitesse de frappe en battle.
+- **Réponse au rythme** : en battle, bonus si on reprend un motif adverse et qu'on le
+  « retourne » (même squelette, techniques en plus) : la réponse est au cœur des vraies battles.
+- **Public** : jauge de foule qui réagit en direct (cris, bras levés) selon le juge Groove.
+- **Multijoueur en ligne** et partage de lignes par lien.
+- **Synthèse vocale** : remplacer la boîte à rythmes par des échantillons de vraie voix (avec
+  l'accord des beatboxers enregistrés), voire une voix synthétique qui « prononce » la ligne.
+- **DA** : des cases de BD pour les rounds, des vignettes animées des juges, plus de persos
+  (casquettes, doudounes, sneakers), le métro aérien en arrière-plan, la nuit.

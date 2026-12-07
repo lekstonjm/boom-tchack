@@ -1,0 +1,34 @@
+# Boom Tchack !
+
+Un jeu de rythme et d'onomatopées : on **écrit** du beatbox comme on le prononce
+(`Boum ts Pf ts`, `Tchak`, `Pf''`, `Brrr`, `B+Tss`), et le jeu le **joue**. Pop art, bulles de
+BD, trame et tags dans une rue du Bronx.
+
+## Jouer
+
+Ouvrez `index.html` dans un navigateur (pas besoin de serveur ni de dépendances).
+Le son est synthétisé en direct avec Web Audio.
+
+Modes :
+
+- **Studio** : composition libre en boucle, modifiable en direct.
+- **Battle solo** : 3 rounds contre MC Krash, sous chrono, notés par trois juges.
+- **Versus** : deux joueurs, même clavier, avec ou sans chrono.
+- **Oreille** : QTE, retrouvez la bonne écriture d'une boucle entendue.
+
+## La grammaire en 30 secondes
+
+- Un mot = un temps (une croche). Les syllabes d'un mot se partagent le temps : `tktk`.
+- Les consonnes choisissent l'instrument (`b` kick, `pf` caisse, `tch` clap, `ts` charley…),
+  les voyelles la hauteur (`i` aigu, `ou` grave).
+- `boum` doux, `Boum` normal, `BOUM` accent.
+- `.` silence, `Pf''` écho/flare, `K^3` chop, `Brrr` roulement, `B+Tss` accord, `(…)*2` répétition.
+
+Spécification complète et pistes de game design : [docs/GRAMMAIRE.md](docs/GRAMMAIRE.md).
+
+## Code
+
+- `js/grammar.js` : analyseur de la grammaire, juges, contenus (fonctionne aussi sous Node).
+- `js/audio.js` : boîte à rythmes synthétisée et séquenceur.
+- `js/app.js` : interface et modes de jeu.
+- `css/style.css` : la direction artistique.
