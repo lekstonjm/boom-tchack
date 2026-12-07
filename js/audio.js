@@ -197,5 +197,74 @@
     });
   };
 
-  root.BTKAudio = { init, hit, Player };
+  /* Table de mixage façon DJ : plusieurs couches sur une horloge commune (croches).
+   * Chaque couche boucle sur sa propre longueur (polymétrie possible).
+   * Les changements (enchaîner, superposer, remplacer, retirer) tombent sur la mesure suivante. */
+  function Mixer(o) { this.o = o; this.layers = []; this.pending = []; this.timer = null; this.visual = new Set(); this.g = 0; this.uid = 0; }
+  Mixer.prototype.running = function () { return !!this.timer; };
+  Mixer.prototype.queue = function (op) {
+    op.id = op.id || ++this.uid;
+    if (op.type === 'replace') this.pending = []; // enchaîner annule ce qui attendait
+    this.pending.push(op);
+    if (!this.timer) this.start();
+    if (this.o.onChange) this.o.onChange();
+    return op.id;
+  };
+  Mixer.prototype.apply = function () {
+    const g = this.g;
+    this.pending.forEach(op => {
+      const layer = { id: op.id, text: op.text, steps: op.parsed.steps, start: g, muted: false };
+      if (op.type === 'replace') this.layers = [layer];
+      else if (op.type === 'add') this.layers.push(layer);
+      else if (op.type === 'set') { const l = this.layers.find(x => x.id === op.target); if (l) Object.assign(l, { text: op.text, steps: op.parsed.steps, start: g }); }
+      else if (op.type === 'remove') this.layers = this.layers.filter(x => x.id !== op.target);
+    });
+    this.layers = this.layers.filter(l => l.steps.length);
+    this.pending = [];
+    if (this.o.onChange) this.o.onChange();
+  };
+  Mixer.prototype.mute = function (id) {
+    const l = this.layers.find(x => x.id === id); if (l) l.muted = !l.muted;
+    if (this.o.onChange) this.o.onChange();
+  };
+  Mixer.prototype.start = function () {
+    init();
+    const self = this, o = this.o;
+    this.g = 0;
+    let next = ctx.currentTime + 0.08;
+    const later = (time, fn) => {
+      const h = setTimeout(() => { self.visual.delete(h); fn(); }, Math.max(0, (time - ctx.currentTime) * 1000));
+      self.visual.add(h);
+    };
+    (function tick() {
+      while (next < ctx.currentTime + 0.12) {
+        if (self.g % 8 === 0 && self.pending.length) {
+          self.apply();
+          if (o.onBar) later(next, o.onBar);
+        }
+        if (!self.layers.length) { self.stop(); return; }
+        const sd = 60 / o.bpm() / 2, at = next;
+        self.layers.forEach((l, li) => {
+          const idx = (self.g - l.start) % l.steps.length, id = l.id;
+          if (o.onStep) later(at, () => o.onStep(id, idx));
+          if (l.muted) return;
+          l.steps[idx].events.forEach(e => {
+            const t = at + e.t * sd;
+            hit(e, t, e.dur * sd);
+            if (o.onEvent) later(t, () => o.onEvent(e, li));
+          });
+        });
+        next += sd; self.g++;
+      }
+      self.timer = setTimeout(tick, 25);
+    })();
+  };
+  Mixer.prototype.stop = function () {
+    clearTimeout(this.timer); this.timer = null;
+    this.visual.forEach(clearTimeout); this.visual.clear();
+    this.layers = []; this.pending = [];
+    if (this.o.onChange) this.o.onChange();
+  };
+
+  root.BTKAudio = { init, hit, Player, Mixer };
 })(this);

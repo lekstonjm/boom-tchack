@@ -77,7 +77,7 @@
     ['Caisses', ['Pf', 'Tchak', 'Tak', 'TAkatak', 'K', 'Kch', 'PSH']],
     ['Charleys', ['ts', 't', 'tsss', 's', 'tktk']],
     ['Couleurs', ['mmm', 'wiki', 'cl', 'Pssh', 'Brrr', 'BRoooww']],
-    ['Silences', ['.', '...', '|']],
+    ['Silences', ['.', '...', '|', ['⌫', 'mot', 'back']]],
     ['Techniques', [["'", 'écho', 1], ['^2', 'chop', 1], ['^3', 'chop', 1], ['+', 'accord', 1], ['!', 'accent', 1], ['*2', 'répète', 1], ['~', 'satur', 1], ['( )*2', 'groupe']]],
   ];
   function tint(word) {
@@ -85,8 +85,10 @@
     return u ? B.INSTRUMENTS[u.inst].color + '33' : '#fff';
   }
   function editor(host, opts) {
+    host.classList.add('ed-compact');
     host.innerHTML = `
       <div class="edrow">
+        <button class="btn kb" type="button" aria-pressed="false">Clavier</button>
         <input class="line" id="line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ligne de beatbox">
         <button class="btn" type="button" id="clr">Effacer</button>
       </div>
@@ -98,6 +100,14 @@
         return `<button class="chip" type="button" data-ins="${esc(ins)}" data-glue="${glue || ''}" style="--c:${glue || label ? '#fff' : tint(ins)}" title="${esc(label || ins)}">${esc(ins)}${label ? ' <small>' + label + '</small>' : ''}</button>`;
       }).join('')}</div></div>`).join('')}</div>`;
     const input = $('.line', host), errs = $('.errs', host), grid = $('.grid', host), stats = $('.stats', host);
+    // Sur téléphone la zone de texte est cachée (on compose aux pastilles) ; « Clavier » la ressort.
+    const hidden = () => getComputedStyle(input).display === 'none';
+    const kb = $('.kb', host);
+    kb.onclick = () => {
+      const on = host.classList.toggle('kbd');
+      kb.setAttribute('aria-pressed', on); kb.textContent = on ? 'Pastilles' : 'Clavier';
+      if (on) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    };
     let parsed = B.parseLine('');
     function render() {
       parsed = B.parseLine(input.value);
@@ -113,7 +123,8 @@
       if (opts.onChange) opts.onChange(parsed);
     }
     function insert(ins, glue) {
-      const v = input.value, a = input.selectionStart ?? v.length, b = input.selectionEnd ?? v.length;
+      const v = input.value, end = hidden() || document.activeElement !== input;
+      const a = end ? v.length : input.selectionStart, b = end ? v.length : input.selectionEnd;
       let before = v.slice(0, a), after = v.slice(b);
       let add;
       if (glue) { before = before.replace(/\s+$/, ''); add = ins; }
@@ -121,12 +132,14 @@
       else add = (before && !/\s$/.test(before) ? ' ' : '') + ins + ' ';
       input.value = before + add + after;
       const pos = (before + add).length;
-      input.focus(); input.setSelectionRange(pos, pos);
+      if (!hidden()) { input.focus(); input.setSelectionRange(pos, pos); }
       render();
     }
     host.addEventListener('click', ev => {
       const c = ev.target.closest('.chip');
-      if (c && !input.disabled) insert(c.dataset.ins, !!c.dataset.glue);
+      if (!c || input.disabled) return;
+      if (c.dataset.glue === 'back') { input.value = input.value.replace(/\S+\s*$/, ''); render(); }
+      else insert(c.dataset.ins, !!c.dataset.glue);
     });
     // Effacer vide la ligne ; juste après, le même bouton la rétablit.
     const clr = $('#clr', host);
@@ -135,16 +148,16 @@
     clr.onclick = () => {
       if (!input.value && backup) { input.value = backup; setBackup(null); }
       else if (input.value) { setBackup(input.value); input.value = ''; }
-      render(); input.focus();
+      render(); if (!hidden()) input.focus();
     };
     input.addEventListener('input', () => { if (backup && input.value) setBackup(null); render(); });
-    input.addEventListener('keydown', ev => { if (ev.key === 'Enter' && opts.onEnter) { ev.preventDefault(); opts.onEnter(); } });
+    input.addEventListener('keydown', ev => { if (ev.key === 'Enter' && opts.onEnter) { ev.preventDefault(); opts.onEnter(ev); } });
     if (opts.value) input.value = opts.value;
     render();
     return {
       input, get parsed() { return parsed; },
       set(v) { input.value = v; setBackup(null); render(); },
-      enable(on) { input.disabled = !on; clr.disabled = !on; host.querySelectorAll('.chip').forEach(c => { c.disabled = !on; }); if (on) input.focus(); },
+      enable(on) { input.disabled = !on; clr.disabled = !on; host.querySelectorAll('.chip').forEach(c => { c.disabled = !on; }); if (on && !hidden()) input.focus(); },
       highlight(i) { grid.querySelectorAll('.cell.on').forEach(c => c.classList.remove('on')); if (i >= 0 && grid.children[i]) grid.children[i].classList.add('on'); },
     };
   }
@@ -187,15 +200,21 @@
   function studio() {
     show(false);
     panel.innerHTML = `
-      <h2>Studio — compose ta ligne</h2>
+      <h2>Studio — compose, enchaîne, superpose</h2>
       <div class="row">
         <button class="btn go" id="play" type="button">▶ Jouer</button>
-        <button class="btn" id="stop" type="button">■ Stop</button>
-        <label class="chk"><input type="checkbox" id="loop" checked> Boucle</label>
         <label class="bpm">BPM <input type="range" id="bpm" min="60" max="160" value="${state.bpm}"><span id="bpmv">${state.bpm}</span></label>
         <select id="preset" class="btn y" aria-label="Exemples"><option value="">Exemples…</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select>
       </div>
       <div id="ed"></div>
+      <div class="row dropbar">
+        <button class="btn alt" id="chain" type="button" title="Entrée">Enchaîner</button>
+        <button class="btn y" id="layer" type="button" title="Maj + Entrée">+ Superposer</button>
+        <button class="btn" id="upd" type="button" hidden>Mettre à jour la piste</button>
+      </div>
+      <p class="note">Prépare la ligne suivante pendant que ça tourne : « Enchaîner » la lance à la mesure suivante, « Superposer » l'ajoute en couche.</p>
+      <h3 class="sub">Sur scène</h3>
+      <ul class="deck" id="deck"></ul>
       <h3 class="sub">Mes lignes</h3>
       <div class="row">
         <input class="line nm" id="nm" maxlength="40" placeholder="Nom de la ligne" aria-label="Nom de la ligne">
@@ -204,7 +223,59 @@
       </div>
       <p class="note" id="msg" aria-live="polite"></p>
       <ul class="lib" id="lib"></ul>`;
-    const ed = editor($('#ed'), { value: sharedLine || PRESETS[0][1], onEnter: play });
+    let editing = null;
+    const ed = editor($('#ed'), { value: sharedLine || PRESETS[0][1], onEnter: ev => send(ev.shiftKey ? 'add' : 'replace') });
+    const COLORS = ['#FFD400', '#FF2E88', '#19C3F0', '#8DE35A'];
+    const WHAT = { replace: 'enchaîne', add: 'superpose', set: 'met à jour', remove: 'retire' };
+    const mix = state.mixer = new A.Mixer({
+      bpm: () => state.bpm,
+      onEvent: (e, li) => onHit(e, li % 2),
+      onStep: (id, idx) => {
+        const li = $(`#deck li[data-id="${id}"]`); if (!li) return;
+        const on = li.querySelector('.on'); if (on) on.classList.remove('on');
+        const t = li.querySelectorAll('.toks span')[idx]; if (t) t.classList.add('on');
+      },
+      onChange: renderDeck,
+    });
+    function renderDeck() {
+      const L = mix.layers, P = mix.pending;
+      $('#play').textContent = mix.running() ? '■ Stop' : '▶ Jouer';
+      show(L.length > 1);
+      $('#upd').hidden = !L.some(l => l.id === editing);
+      $('#deck').innerHTML = L.map((l, i) => `<li data-id="${l.id}" class="${l.muted ? 'muted' : ''}">
+          <i class="dot" style="background:${COLORS[i % COLORS.length]}"></i>
+          <div class="toks">${l.steps.map(st => `<span>${esc(st.raw)}</span>`).join('')}</div>
+          <span class="row">
+            <button class="btn" type="button" data-act="mute" aria-pressed="${l.muted}">${l.muted ? 'Son' : 'Muet'}</button>
+            <button class="btn y" type="button" data-act="edit">Éditer</button>
+            <button class="btn" type="button" data-act="del">Retirer</button>
+          </span></li>`).join('')
+        + P.map(p => `<li class="wait">À la prochaine mesure, ${WHAT[p.type]} : <code>${esc(p.text || '')}</code></li>`).join('')
+        || '<li class="wait">Rien ne tourne. Écris une ligne et presse « Jouer ».</li>';
+    }
+    function send(type) {
+      const parsed = ed.parsed, text = ed.input.value.trim();
+      if (!parsed.steps.length) { say('La ligne est vide.'); return; }
+      A.init();
+      if (type === 'set') mix.queue({ type, target: editing, text, parsed });
+      else { editing = null; mix.queue({ type, text, parsed }); }
+      say(type === 'add' ? 'Nouvelle couche à la prochaine mesure !' : type === 'set' ? 'Piste mise à jour à la prochaine mesure.' : 'Ça enchaîne à la prochaine mesure !');
+    }
+    $('#play').onclick = () => {
+      if (mix.running()) { mix.stop(); say('Stop.'); return; }
+      send('replace'); say('Ça tourne ! Prépare la suite pendant la boucle.');
+    };
+    $('#chain').onclick = () => send('replace');
+    $('#layer').onclick = () => send('add');
+    $('#upd').onclick = () => send('set');
+    $('#deck').onclick = ev => {
+      const b = ev.target.closest('button'), li = ev.target.closest('li[data-id]'); if (!b || !li) return;
+      const id = +li.dataset.id, l = mix.layers.find(x => x.id === id); if (!l) return;
+      if (b.dataset.act === 'mute') mix.mute(id);
+      if (b.dataset.act === 'edit') { editing = id; ed.set(l.text); renderDeck(); say('Modifie la piste, puis « Mettre à jour la piste ».'); }
+      if (b.dataset.act === 'del') mix.queue({ type: 'remove', target: id, text: l.text });
+    };
+    renderDeck();
     const msg = t => { $('#msg').textContent = t; };
     function renderLib() {
       const list = lib.all();
@@ -234,22 +305,13 @@
       if (b.dataset.del) { const x = list[+b.dataset.del]; if (x) { lib.remove(x.name); msg(`« ${x.name} » supprimée.`); renderLib(); } }
     };
     renderLib();
-    function play() {
-      say('Ça tourne ! Modifie la ligne pendant la boucle.');
-      player.play(ed.parsed, {
-        bpm: () => state.bpm, loop: () => $('#loop').checked, source: () => ed.parsed,
-        onEvent: e => onHit(e, 0), onStep: i => ed.highlight(i),
-      });
-    }
-    $('#play').onclick = play;
-    $('#stop').onclick = () => { player.stop(); ed.highlight(-1); };
     $('#bpm').oninput = ev => { state.bpm = +ev.target.value; $('#bpmv').textContent = state.bpm; };
     $('#preset').onchange = ev => {
       const p = PRESETS[ev.target.value]; if (!p) return;
       ed.set(p[1]);
       if (p[2]) { state.bpm = p[2]; $('#bpm').value = p[2]; $('#bpmv').textContent = p[2]; }
     };
-    say('Écris une ligne, presse « Jouer ». Entrée relance aussi.');
+    say('Écris une ligne et presse « Jouer ». Entrée enchaîne, Maj + Entrée superpose.');
   }
 
   /* ---------- Battle (solo contre MC Krash, ou versus à deux) ---------- */
@@ -271,10 +333,11 @@
         <button class="btn go" id="start" type="button">Lancer la battle !</button>
       </div>
       <div class="say"><span class="who" id="who">…</span><span id="said">${cpu ? 'Au meilleur des 3 rounds. MC Krash ouvre, tu réponds.' : 'Au meilleur des 3 rounds, chacun son tour au clavier.'}</span></div>
-      <div class="row"><span class="cartouche" id="phase">En attente</span><span id="secs"></span></div>
+      <div class="row"><span class="cartouche" id="phase">En attente</span></div>
       <div class="timer"><i id="bar"></i></div>
       <div id="ed"></div>
-      <div class="row" style="margin-top:10px"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
+      <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
+        <span class="cartouche" id="secs">–</span>
         <button class="btn y" id="keep" type="button" hidden>Sauver ma dernière ligne</button></div>
       <div class="cards" id="cards"></div><div class="total" id="total"></div>`;
     let submit = null;
@@ -427,6 +490,7 @@
   function go(mode) {
     if (!MODES[mode]) mode = 'studio';
     state.run++; clearInterval(state.tick); player.stop(); fx.innerHTML = '';
+    if (state.mixer) { state.mixer.stop(); state.mixer = null; }
     state.mode = mode;
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     MODES[mode]();

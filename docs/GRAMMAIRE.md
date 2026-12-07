@@ -113,7 +113,24 @@ Le Studio garde les lignes dans le navigateur (« Mes lignes » : sauver, charge
 « Copier le lien » produit une adresse `?ligne=…` qui ouvre la ligne dans le Studio.
 En battle, « Sauver ma dernière ligne » range la réponse qu'on vient de poser.
 
-## 7. Les modes de jeu (prototype)
+## 7. Enchaîner et superposer (Studio)
+
+Le Studio fonctionne comme une table de DJ. La ligne qu'on écrit est un **brouillon** : elle
+ne touche pas à ce qui tourne.
+
+- **Enchaîner** (Entrée) : le brouillon remplace tout ce qui joue, **à la mesure suivante**.
+- **Superposer** (Maj + Entrée) : le brouillon s'ajoute en **couche**, calé sur la mesure
+  suivante. Chaque couche boucle sur sa propre longueur : une ligne de 6 temps sur une ligne
+  de 8 temps donne de la polyrythmie.
+- Sur chaque piste : **Muet**, **Éditer** (charge la piste dans le brouillon, puis « Mettre à
+  jour la piste »), **Retirer** (à la mesure suivante).
+- La 2ᵉ couche fait entrer le second beatboxer sur scène.
+
+Sur téléphone, la zone de texte est cachée : on compose aux pastilles (avec `⌫` pour
+retirer le dernier mot) et « Clavier » ressort la saisie au besoin. En battle, DROP et le
+chrono restent collés en bas de l'écran.
+
+## 8. Les modes de jeu (prototype)
 
 1. **Studio** (libre) : on écrit, ça boucle, on modifie en direct (live coding). La palette
    de bulles insère le vocabulaire et les techniques au curseur.
@@ -134,7 +151,7 @@ En battle, « Sauver ma dernière ligne » range la réponse qu'on vient de pose
 Tout est pondéré par la longueur (au moins une mesure) et la validité (syllabes reconnues).
 Recopier la ligne de l'adversaire divise le score par trois.
 
-## 8. Pistes pour la suite
+## 9. Pistes pour la suite
 
 - **Mode QTE en défilement** : les syllabes arrivent sur une portée façon BD, on tape la
   touche (B, T, K…) au bon moment. Le clavier devient un clavier sténo (accords de touches).

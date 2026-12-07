@@ -11,7 +11,7 @@ Le son est synthétisé en direct avec Web Audio.
 
 Modes :
 
-- **Studio** : composition libre en boucle, modifiable en direct.
+- **Studio** : composition libre ; on prépare la ligne suivante pendant que ça tourne, puis on l'enchaîne ou on la superpose en couche (à la mesure suivante).
 - **Battle solo** : 3 rounds contre MC Krash, sous chrono, notés par trois juges.
 - **Versus** : deux joueurs, même clavier, avec ou sans chrono.
 - **Oreille** : QTE, retrouvez la bonne écriture d'une boucle entendue.
