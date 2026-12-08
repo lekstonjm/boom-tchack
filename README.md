@@ -11,8 +11,8 @@ Le son est synthétisé en direct avec Web Audio.
 
 Modes :
 
-- **Studio** : composition libre ; on prépare la ligne suivante pendant que ça tourne, puis on l'enchaîne ou on la superpose en couche (à la mesure suivante).
-- **Battle solo** contre MC Krash, en flow continu : la phrase de l'adversaire tourne en boucle pendant qu'on écrit, le DROP s'enchaîne à la mesure suivante. Deux règles : question-réponse, ou Simon (la chaîne grandit d'un mot). Chaque reprise ratée coûte un micro.
+- **Studio** : composition libre ; on prépare la ligne suivante pendant que ça tourne, puis on l'enchaîne ou on la superpose en couche (à la fin de la boucle en cours).
+- **Battle solo** contre MC Krash, en flow continu : la phrase de l'adversaire tourne en boucle pendant qu'on écrit, le DROP s'enchaîne à la fin de la boucle. Deux règles : question-réponse, ou Simon (la chaîne grandit d'un mot). Chaque reprise ratée coûte un micro.
 - **Versus** : la même battle à deux sur un appareil, avec ou sans chrono.
 - **Oreille** : QTE, retrouvez la bonne écriture d'une boucle entendue.
 

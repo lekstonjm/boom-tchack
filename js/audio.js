@@ -199,7 +199,8 @@
 
   /* Table de mixage façon DJ : plusieurs couches sur une horloge commune (croches).
    * Chaque couche boucle sur sa propre longueur (polymétrie possible).
-   * Les changements (enchaîner, superposer, remplacer, retirer) tombent sur la mesure suivante. */
+   * Les changements (superposer, remplacer, retirer) tombent sur la mesure suivante ;
+ * « enchaîner » (replace) attend la fin de la boucle en cours, pour ne jamais couper une phrase. */
   function Mixer(o) { this.o = o; this.layers = []; this.pending = []; this.timer = null; this.visual = new Set(); this.g = 0; this.uid = 0; }
   Mixer.prototype.running = function () { return !!this.timer; };
   Mixer.prototype.queue = function (op) {
@@ -212,21 +213,27 @@
   };
   // Une couche : steps en boucle. Options : keep (survit aux « replace »), maxCycles (nombre
   // de boucles avant de s'arrêter), next (op lancée pile quand elle s'arrête), who/tag (libres),
-  // onStart / onCycle(n) / onEnd (rappels à l'heure audio).
+  // onStart / onCycle(n) / onEnd (rappels à l'heure audio), onClosing : quelques croches avant
+  // la fin de la dernière boucle (assez tôt pour enchaîner sans trou).
   Mixer.prototype.layer = function (op, g) {
     return Object.assign({}, op, { id: op.id || ++this.uid, steps: op.parsed.steps, start: g, muted: false });
   };
   Mixer.prototype.apply = function () {
     const g = this.g;
-    this.pending.forEach(op => {
+    // fin de boucle : toutes les couches calées sur la mesure sont revenues à leur premier temps
+    const loopEnd = this.layers.every(l => l.keep || l.steps.length % 8 || (g - l.start) % l.steps.length === 0);
+    const now = this.pending.filter(op => op.type !== 'replace' || loopEnd);
+    if (!now.length) return false;
+    this.pending = this.pending.filter(op => !now.includes(op));
+    now.forEach(op => {
       if (op.type === 'replace') this.layers = this.layers.filter(l => l.keep).concat(this.layer(op, g));
       else if (op.type === 'add') this.layers.push(this.layer(op, g));
       else if (op.type === 'set') { const l = this.layers.find(x => x.id === op.target); if (l) Object.assign(l, { text: op.text, steps: op.parsed.steps, start: g }); }
       else if (op.type === 'remove') this.layers = this.layers.filter(x => x.id !== op.target);
     });
     this.layers = this.layers.filter(l => l.steps.length);
-    this.pending = [];
     if (this.o.onChange) this.o.onChange();
+    return true;
   };
   Mixer.prototype.mute = function (id) {
     const l = this.layers.find(x => x.id === id); if (l) l.muted = !l.muted;
@@ -244,10 +251,7 @@
     // premier tick différé : tout ce qui est mis en file dans le même élan tombe sur le temps 1
     const tick = function () {
       while (next < ctx.currentTime + 0.12) {
-        if (self.g % 8 === 0 && self.pending.length) {
-          self.apply();
-          if (o.onBar) later(next, o.onBar);
-        }
+        if (self.g % 8 === 0 && self.pending.length && self.apply() && o.onBar) later(next, o.onBar);
         if (!self.layers.length) { self.stop(); return; }
         const sd = 60 / o.bpm() / 2, at = next;
         let i = 0, changed = false;
@@ -255,6 +259,7 @@
           const l = self.layers[i], len = l.steps.length, rel = self.g - l.start;
           const idx = rel % len, cyc = Math.floor(rel / len);
           if (rel === 0 && l.onStart) later(at, l.onStart);
+          if (l.onClosing && l.maxCycles && cyc === l.maxCycles - 1 && idx === Math.max(0, len - 2)) later(at, l.onClosing);
           if (idx === 0 && cyc > 0) {
             if (l.maxCycles && cyc >= l.maxCycles) { // fin de la couche, la suivante démarre sur le même temps
               self.layers.splice(i, 1); changed = true;

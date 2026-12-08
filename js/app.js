@@ -224,7 +224,10 @@
     ['Flare', "B ts Pf'' ts B Bts PF'' tsss"],
     ['Lip roll', 'Brrr ts Kch ts Brrr B Kch wiki'],
     ['Deux mesures', "(Boum ts Pf ts)*2 | B tk Kch' tk B+Tsss bb PF^3 Pssh"],
-    ['Takatak (intro militaire façon U2)', 'B+TAkatak TAK TAK TAK B+TAkatak TAK TAK TAK', 100],
+    ['Brrr & growl (beatbox)', 'Brrr ts PF Brrr BRoooowww . Pf tsss | Brrrr Brrr PF ts BRoooooowww~ wikiwik PF^2 Pssh', 96],
+    ['Trill (trap, charleys en rafale)', 'Gummmm t^2 t t^3 PF t^2 Gum t^4 | Gummm t^2 t Gum PF t^3 Bwammm Tchak^2', 140],
+    ['House (quatre au sol)', 'Boum+s tsss Boum+Tchak tsss Boum+s tsss Boum+Tchak tsss | Boum+s tsss Boum+Tchak tsss Boum+s ts Boum+TCHAK tsss', 124],
+    ['Techno (martèlement)', 'BOUM t BOUM+cl t BOUM t BOUM+cl tsss | BOUM t BOUM+K t BOUM t^2 BOUM+K Pssh', 130],
     ['Basse 808', 'Gummmm ts Pf ts Bwammm . Pf tsss | Gummmm ts Pf Gum . Bwammmm Pf+TAK tsss', 80],
     ['Brostep', 'BRoooowww . TAK . Gummm+BRooow wikiwikiwik~ TAK^2 Pssh | BRoooowww tk TAK wikiwik~ Grrraaaw . TAK^3 wikiwikiwik~', 140],
   ];
@@ -243,7 +246,7 @@
         <button class="btn y" id="layer" type="button" title="Maj + Entrée">+ Superposer</button>
         <button class="btn" id="upd" type="button" hidden>Mettre à jour la piste</button>
       </div>
-      <p class="note">Prépare la ligne suivante pendant que ça tourne : « Enchaîner » la lance à la mesure suivante, « Superposer » l'ajoute en couche.</p>
+      <p class="note">Prépare la ligne suivante pendant que ça tourne : « Enchaîner » la lance à la fin de la boucle en cours, « Superposer » l'ajoute en couche.</p>
       <h3 class="sub">Sur scène</h3>
       <ul class="deck" id="deck"></ul>
       <h3 class="sub">Mes lignes</h3>
@@ -347,7 +350,7 @@
 
   /* ---------- Battle en flow continu (solo contre MC Krash, ou versus) ----------
    * La phrase à reprendre tourne en boucle (nombre de boucles limité) pendant qu'on écrit ;
-   * le DROP s'enchaîne à la mesure suivante. Deux règles : question-réponse, ou Simon (chaîne). */
+   * le DROP s'enchaîne à la fin de la boucle. Deux règles : question-réponse, ou Simon (chaîne). */
   const LEVELS = {
     1: { name: 'Rookie', reps: 5, show: 2, bpm: 88, err: 0.1, tiers: [0], cpuAt: 2 },
     2: { name: 'Pro', reps: 4, show: 1, bpm: 94, err: 0.06, tiers: [0, 1], cpuAt: 2 },
@@ -458,7 +461,8 @@
     const d = {};
     d.started = new Promise(r => { d.start = r; });
     d.ended = new Promise(r => { d.end = r; });
-    return Object.assign(op, { d, onStart: () => d.start(), onEnd: () => d.end(), onCycle: c => d.cycle && d.cycle(c) });
+    d.closing = new Promise(r => { d.close = r; });
+    return Object.assign(op, { d, onStart: () => d.start(), onEnd: () => { d.close(); d.end(); }, onClosing: () => d.close(), onCycle: c => d.cycle && d.cycle(c) });
   }
 
   async function run(kind, ed, setSubmit, cur) {
@@ -529,13 +533,13 @@
       let line, timeUsed;
       const t0 = performance.now();
       if (cpu && who === 1) {
-        if (q) await Promise.race([cpuWhen, q.d.ended]);
+        if (q) await Promise.race([cpuWhen, q.d.closing]);
         if (!alive()) return;
         line = (need ? B.cpuCopy(target, lv.err * (1 + need / 8), lvKey) : []).concat(B.cpuAnswer(L, lvKey)).join(' ');
         timeUsed = (performance.now() - t0) / 1000;
       } else {
         cur.need = need; cur.L = L;
-        ({ line, timeUsed } = await writeTurn(ed, setSubmit, q.d.ended));
+        ({ line, timeUsed } = await writeTurn(ed, setSubmit, q.d.closing));
         if (!alive()) return;
         cur.L = 0; $('#need').textContent = '';
         if (line) stats[who].lines.push(line);
@@ -554,7 +558,7 @@
       const nextQ = over ? null : question(nextTarget, nextTarget.length, lenAt(turn + 1), who);
       const perf = deferredOp({ type: 'replace', parsed: { steps: perfSteps }, maxCycles: 1, who, tag: 'perf', next: nextQ });
       mix.queue(perf);
-      say(`DROP ! ${names[who]} enchaîne à la mesure suivante.`);
+      say(`DROP ! ${names[who]} enchaîne à la fin de la boucle.`);
       const lim = reps ? reps * unitFor(need + L) * stepDur : 0;
       const j = B.judge(simon ? { steps: rep.concat(ans), errors: parsed.errors, text: line } : { steps: ans, errors: parsed.errors, text: line },
         { timeUsed, timeLimit: lim, minLen: simon ? need + L : L });

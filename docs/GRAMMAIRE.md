@@ -118,7 +118,7 @@ En battle, « Sauver ma dernière ligne » range la réponse qu'on vient de pose
 Le Studio fonctionne comme une table de DJ. La ligne qu'on écrit est un **brouillon** : elle
 ne touche pas à ce qui tourne.
 
-- **Enchaîner** (Entrée) : le brouillon remplace tout ce qui joue, **à la mesure suivante**.
+- **Enchaîner** (Entrée) : le brouillon remplace tout ce qui joue, **à la fin de la boucle en cours** (une phrase de deux mesures n'est jamais coupée au milieu).
 - **Superposer** (Maj + Entrée) : le brouillon s'ajoute en **couche**, calé sur la mesure
   suivante. Chaque couche boucle sur sa propre longueur : une ligne de 6 temps sur une ligne
   de 8 temps donne de la polyrythmie.
@@ -142,7 +142,7 @@ chrono restent collés en bas de l'écran.
 
 La musique ne s'arrête pas. Un clic de fond discret marque les temps ; la phrase à reprendre
 tourne **en boucle** pendant qu'on écrit. DROP (ou Entrée) envoie la ligne, qui s'enchaîne
-**à la mesure suivante** : la performance joue une fois, puis la nouvelle phrase à reprendre
+**à la fin de la boucle en cours** : la performance joue une fois, puis la nouvelle phrase à reprendre
 démarre aussitôt pour l'adversaire. Le nombre de boucles remplace le chrono : à la dernière,
 ce qui est écrit part tel quel.
 
