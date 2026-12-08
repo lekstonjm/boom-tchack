@@ -204,7 +204,7 @@
   Mixer.prototype.running = function () { return !!this.timer; };
   Mixer.prototype.queue = function (op) {
     op.id = op.id || ++this.uid;
-    if (op.type === 'replace') this.pending = []; // enchaîner annule ce qui attendait
+    if (op.type === 'replace') this.pending = this.pending.filter(p => p.keep); // enchaîner annule ce qui attendait (sauf les couches permanentes)
     this.pending.push(op);
     if (!this.timer) this.start();
     if (this.o.onChange) this.o.onChange();
@@ -241,7 +241,8 @@
       const h = setTimeout(() => { self.visual.delete(h); fn(); }, Math.max(0, (time - ctx.currentTime) * 1000));
       self.visual.add(h);
     };
-    (function tick() {
+    // premier tick différé : tout ce qui est mis en file dans le même élan tombe sur le temps 1
+    const tick = function () {
       while (next < ctx.currentTime + 0.12) {
         if (self.g % 8 === 0 && self.pending.length) {
           self.apply();
@@ -276,7 +277,8 @@
         next += sd; self.g++;
       }
       self.timer = setTimeout(tick, 25);
-    })();
+    };
+    this.timer = setTimeout(tick, 0);
   };
   Mixer.prototype.stop = function () {
     clearTimeout(this.timer); this.timer = null;

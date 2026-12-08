@@ -349,7 +349,7 @@
    * La phrase à reprendre tourne en boucle (nombre de boucles limité) pendant qu'on écrit ;
    * le DROP s'enchaîne à la mesure suivante. Deux règles : question-réponse, ou Simon (chaîne). */
   const LEVELS = {
-    1: { name: 'Rookie', reps: 5, show: 2, bpm: 88, err: 0.1, tiers: [0], cpuAt: 3 },
+    1: { name: 'Rookie', reps: 5, show: 2, bpm: 88, err: 0.1, tiers: [0], cpuAt: 2 },
     2: { name: 'Pro', reps: 4, show: 1, bpm: 94, err: 0.06, tiers: [0, 1], cpuAt: 2 },
     3: { name: 'Légende', reps: 3, show: 0, bpm: 100, err: 0.035, tiers: [0, 1, 2], cpuAt: 1 },
   };
@@ -498,15 +498,16 @@
 
     const question = (steps, need, L, author) => deferredOp({ type: 'replace', parsed: { steps: pad(steps, unitFor(need + L)) }, maxCycles: reps, who: author, tag: 'q' });
     let target = [], who = cpu ? 1 : 0;
-    let q = question([], 0, lenAt(0), null);
-    mix.queue(q);
+    // MC Krash ouvre tout de suite ; le joueur, lui, écrit sur le clic de fond
+    let q = cpu ? null : question([], 0, lenAt(0), null);
+    if (q) mix.queue(q);
 
     for (let turn = 0; turn < maxTurns; turn++, who = 1 - who) {
       const L = lenAt(turn), need = target.length;
-      await q.d.started;
+      if (q) await q.d.started;
       if (!alive()) return;
       // --- la phrase à reprendre tourne : on l'affiche, puis on la cache
-      shown = q.d; perfMarks = null;
+      shown = q ? q.d : null; perfMarks = null;
       const visible = need && lv.show > 0;
       $('#hphase').textContent = `${names[who]} · ${need ? (simon ? `chaîne de ${need} + 1 mot` : `reprise ${need} + réponse ${L}`) : `ouverture ${L} temps`}`;
       hudLine(target, { hide: !visible, cls: () => 'q' });
@@ -515,7 +516,7 @@
       let cpuGo = null;
       const cpuWhen = new Promise(r => { cpuGo = r; });
       const cpuAt = Math.min(Math.max(1, lv.cpuAt + Math.round(Math.random())), Math.max(1, reps - 1));
-      q.d.cycle = c => {
+      if (q) q.d.cycle = c => {
         if (!alive()) return;
         hudReps(c, reps);
         if (need && c >= lv.show) hudLine(target, { hide: true, cls: () => 'q' });
@@ -528,7 +529,7 @@
       let line, timeUsed;
       const t0 = performance.now();
       if (cpu && who === 1) {
-        await Promise.race([cpuWhen, q.d.ended]);
+        if (q) await Promise.race([cpuWhen, q.d.ended]);
         if (!alive()) return;
         line = (need ? B.cpuCopy(target, lv.err * (1 + need / 8), lvKey) : []).concat(B.cpuAnswer(L, lvKey)).join(' ');
         timeUsed = (performance.now() - t0) / 1000;
