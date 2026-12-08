@@ -138,27 +138,45 @@ chrono restent collés en bas de l'écran.
 3. **Oreille** (QTE) : on entend une boucle, on choisit la bonne écriture parmi trois avant la
    fin du chrono. C'est l'approche « jeu de rythme classique », et ça apprend la grammaire.
 
-### La battle « Simon » : question-réponse
+### La battle en flow continu
 
-1. **Ouverture** : le premier joueur pose une phrase de 2 temps (MC Krash ouvre en solo).
-2. **Écoute** : la phrase de l'adversaire est jouée deux fois, texte affiché, puis le texte se
-   cache.
-3. **Reprise + réponse** : on tape la phrase **de mémoire**, à l'identique, puis on **ajoute
-   sa réponse** de même longueur. Cette réponse est ce que l'autre devra reprendre. Une réponse
-   trop courte est complétée par des silences, une trop longue est coupée.
-4. **Micros** : 3 chacun. Une reprise avec au moins une erreur coûte 1 micro. La comparaison
-   se fait **à l'oreille**, temps par temps : instrument, position dans le temps, accent.
-   `B` = `Boum` = `P`, `t` = `ts`, mais `Tak` ≠ `TAK`. Les ghost notes ne comptent pas.
-5. **Montée** : tous les deux échanges, la phrase gagne un temps (2 → 8, 14 échanges).
-6. **Victoire** : sans micro, on perd. Sinon, le plus de micros gagne ; à égalité, le cumul
-   des points de style des juges départage.
+La musique ne s'arrête pas. Un clic de fond discret marque les temps ; la phrase à reprendre
+tourne **en boucle** pendant qu'on écrit. DROP (ou Entrée) envoie la ligne, qui s'enchaîne
+**à la mesure suivante** : la performance joue une fois, puis la nouvelle phrase à reprendre
+démarre aussitôt pour l'adversaire. Le nombre de boucles remplace le chrono : à la dernière,
+ce qui est écrit part tel quel.
 
-Chrono d'écriture = base + secondes par temps à taper (reprise + réponse) :
-Rookie 10 s + 3 s/temps, Pro 8 s + 2,2 s/temps, Légende 6 s + 1,6 s/temps. Plus le niveau est
-haut, moins MC Krash se trompe et plus ses réponses sont techniques.
+| Niveau | Boucles | Texte visible | Vocabulaire de départ | BPM |
+|---|---|---|---|---|
+| Rookie | 5 | 2 boucles | Bases | 88 |
+| Pro | 4 | 1 boucle | Bases, Couleurs | 94 |
+| Légende | 3 | jamais (bulles seules) | tout | 100 |
 
-**Stratégie** : poser une réponse dure à retenir (contractions, accents placés, silences,
-techniques), mais qu'on arrive soi-même à écrire avant la fin du chrono.
+En Versus : 4 boucles ou sans limite. Une boucle dure une mesure (8 temps), ou deux mesures
+quand il y a plus de 8 temps à écrire.
+
+**Deux règles :**
+
+- **Question-réponse** : on reprend de mémoire la phrase de l'adversaire, puis on ajoute sa
+  réponse de même longueur. Cette réponse est ce que l'autre devra reprendre. La phrase gagne
+  un temps tous les deux échanges (2 → 8, 14 échanges).
+- **Simon** : la chaîne démarre à 2 mots et grandit d'un mot à chaque tour ; on la reprend
+  **en entier** puis on ajoute un mot (30 tours au plus).
+
+**Micros** : 3 chacun ; une reprise avec au moins une erreur coûte 1 micro. Comparaison à
+l'oreille, temps par temps : instrument, position, accent (`B` = `Boum`, `t` = `ts`,
+`Tak` ≠ `TAK`). Sans micro, on perd ; sinon le plus de micros gagne ; à égalité, le cumul de
+style des juges départage.
+
+**Écran de jeu** : l'illustration affiche les noms et les micros, la phase, les boucles
+restantes, la phrase en vignettes (surlignées au temps, cachées après les boucles de lecture),
+la reprise qui se colore vert/rouge pendant qu'on la joue, et les notes des juges quelques
+secondes. Elle reste collée en haut de l'écran pendant la battle. Les règles s'ouvrent en
+fenêtre à la première visite, puis via le bouton « Règles ».
+
+**Vocabulaire par paliers** : Bases (kick, caisses, charleys, silences), Couleurs (basses,
+caisses et charleys en plus, scratch, clic, crash), Altérations (effets et techniques).
+Chaque palier s'affiche ou se cache d'un bouton ; le niveau choisit les paliers de départ.
 
 ### Les juges (style de la réponse, pour le décor et le départage)
 
@@ -166,7 +184,7 @@ techniques), mais qu'on arrive soi-même à écrire avant la fin du chrono.
 |---|---|
 | DJ Trame · Technique | techniques 45 % (chops, flares, roulements, accords, échos, effets), variété d'instruments 30 %, densité de sons 25 % |
 | Lady Bulle · Groove | kick sur le 1 et caisse sur les temps 2 et 4 (40 %), syncopes 35 %, nuances ghost/normal/accent 25 % |
-| Grand Tag · Vitesse | temps restant au chrono 60 %, ambition de la ligne 40 % |
+| Grand Tag · Vitesse | boucles restantes 60 %, ambition de la ligne 40 % |
 
 Chaque juge note sur 10. Tout est multiplié par la longueur (rapportée à la longueur demandée)
 et par la validité (part de syllabes reconnues). Chaque carte affiche le détail des critères.
@@ -177,8 +195,6 @@ et par la validité (part de syllabes reconnues). Chaque carte affiche le détai
   touche (B, T, K…) au bon moment. Le clavier devient un clavier sténo (accords de touches).
 - **Saisie sténo** : des accords de touches (ex. `S`+`K` = `Kch`) pour écrire plus vite que
   lettre par lettre, et récompenser la vitesse de frappe en battle.
-- **Simon cumulatif** : variante où l'on reprend toute la chaîne depuis le début, pas seulement
-  la dernière réponse.
 - **Écoute seule** au niveau Légende : la phrase n'est jamais affichée, seulement jouée.
 - **Public** : jauge de foule qui réagit en direct (cris, bras levés) selon le juge Groove.
 - **Multijoueur en ligne** et partage de lignes par lien.

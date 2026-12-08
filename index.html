@@ -66,6 +66,7 @@
       <path d="M0 365H1000" stroke="#2E323B" stroke-width="3"/>
       <g id="perfs"></g>
     </svg>
+    <div class="hud" id="hud"></div>
     <div class="fx" id="fx"></div>
     <div class="caption" id="caption">Écris une ligne, presse « Jouer ».</div>
   </section>
@@ -111,6 +112,37 @@
     </div>
   </details>
 </main>
+
+<dialog class="modal" id="rules" aria-labelledby="rules-t">
+  <h2 id="rules-t">Règles de la battle</h2>
+  <h3>Le flow</h3>
+  <p>La phrase de l'adversaire tourne en boucle sur un petit clic de fond. Tu écris <b>pendant qu'elle tourne</b>.
+  DROP (ou Entrée) envoie ta ligne : elle s'enchaîne <b>à la mesure suivante</b>, sans couper la musique.
+  Les boucles sont comptées (5 au maximum) : à la dernière, ce que tu as écrit part tel quel.</p>
+  <h3>Deux règles au choix</h3>
+  <ul>
+    <li><b>Question-réponse</b> : reprends de mémoire la phrase de l'adversaire, puis ajoute ta réponse de même longueur. Ta réponse est ce qu'il devra reprendre. La phrase gagne un temps tous les deux échanges (2 → 8).</li>
+    <li><b>Simon</b> : la chaîne grandit d'un mot à chaque tour. Reprends-la <b>en entier</b>, puis ajoute un mot.</li>
+  </ul>
+  <h3>Les micros</h3>
+  <p>3 micros chacun. Une reprise avec au moins une erreur coûte 1 micro. C'est le <b>son</b> qui compte :
+  <code>B</code> = <code>Boum</code>, <code>t</code> = <code>ts</code>. Les accents (MAJUSCULES) comptent, pas les ghost notes.
+  Sans micro, tu perds. Sinon, le plus de micros gagne ; à égalité, les juges départagent au style.</p>
+  <h3>Les niveaux</h3>
+  <div class="scroll"><table><thead><tr><th>Niveau</th><th>Boucles</th><th>Texte visible</th><th>Vocabulaire de départ</th></tr></thead><tbody>
+    <tr><td>Rookie</td><td>5</td><td>2 boucles</td><td>Bases</td></tr>
+    <tr><td>Pro</td><td>4</td><td>1 boucle</td><td>Bases, Couleurs</td></tr>
+    <tr><td>Légende</td><td>3</td><td>jamais (bulles seules)</td><td>tout</td></tr>
+  </tbody></table></div>
+  <p>Les boutons Bases, Couleurs et Altérations au-dessus des pastilles affichent ou cachent chaque palier.</p>
+  <h3>Les juges (style, pour le départage)</h3>
+  <ul>
+    <li><b>DJ Trame · Technique</b> : techniques 45 % (chops, flares, roulements, accords, échos, effets), variété d'instruments 30 %, densité 25 %.</li>
+    <li><b>Lady Bulle · Groove</b> : kick sur le 1 et caisse sur les temps 2 et 4 (40 %), syncopes 35 %, nuances 25 %.</li>
+    <li><b>Grand Tag · Vitesse</b> : boucles restantes 60 %, ambition de la ligne 40 %.</li>
+  </ul>
+  <form method="dialog"><button class="btn go" type="submit">C'est parti !</button></form>
+</dialog>
 
 <script src="js/grammar.js"></script>
 <script src="js/audio.js"></script>

@@ -72,13 +72,18 @@
   const say = t => { cap.textContent = t; };
 
   /* ---------- Éditeur assisté ---------- */
+  // Vocabulaire par paliers : 0 Bases, 1 Couleurs, 2 Altérations.
+  const TIERS = ['Bases', 'Couleurs', 'Altérations'];
   const PALETTE = [
-    ['Basses', ['Boum', 'B', 'P', 'Doum', 'Gummm', 'Bwammm']],
-    ['Caisses', ['Pf', 'Tchak', 'Tak', 'TAkatak', 'K', 'Kch', 'PSH']],
-    ['Charleys', ['ts', 't', 'tsss', 's', 'tktk']],
-    ['Couleurs', ['mmm', 'wiki', 'cl', 'Pssh', 'Brrr', 'BRoooww']],
-    ['Silences', ['.', '...', '|', ['⌫', 'mot', 'back']]],
-    ['Techniques', [["'", 'écho', 1], ['^2', 'chop', 1], ['^3', 'chop', 1], ['+', 'accord', 1], ['!', 'accent', 1], ['*2', 'répète', 1], ['~', 'satur', 1], ['( )*2', 'groupe']]],
+    ['Basses', 0, ['Boum', 'B', 'P']],
+    ['Caisses', 0, ['Pf', 'Tchak', 'K', 'Tak']],
+    ['Charleys', 0, ['ts', 't', 'tsss']],
+    ['Silences', 0, ['.', '...', '|']],
+    ['Basses+', 1, ['Doum', 'Gummm', 'Bwammm', 'mmm']],
+    ['Caisses+', 1, ['Kch', 'PSH', 'TAkatak']],
+    ['Couleurs', 1, ['s', 'tktk', 'wiki', 'cl', 'Pssh']],
+    ['Effets', 2, ['Brrr', 'BRoooww', ['~', 'satur', 1]]],
+    ['Techniques', 2, [["'", 'écho', 1], ['^2', 'chop', 1], ['^3', 'chop', 1], ['+', 'accord', 1], ['!', 'accent', 1], ['*2', 'répète', 1], ['( )*2', 'groupe']]],
   ];
   function tint(word) {
     const u = B.parseWord(word).units.find(x => !x.rest);
@@ -95,11 +100,23 @@
       <p class="errs" aria-live="polite"></p>
       <div class="grid"></div>
       <div class="stats"></div>
-      <div class="palette">${PALETTE.map(([g, items]) => `<div class="pg"><b>${g}</b><div>${items.map(it => {
+      <div class="tiers row">${TIERS.map((t, i) => `<button class="tier" type="button" data-tier="${i}" aria-pressed="true">${t}</button>`).join('')}
+        <button class="chip back" type="button" data-glue="back" title="Retirer le dernier mot">⌫ mot</button></div>
+      <div class="palette">${PALETTE.map(([g, tier, items]) => `<div class="pg" data-tier="${tier}"><b>${g}</b><div>${items.map(it => {
         const [ins, label, glue] = Array.isArray(it) ? it : [it, '', 0];
         return `<button class="chip" type="button" data-ins="${esc(ins)}" data-glue="${glue || ''}" style="--c:${glue || label ? '#fff' : tint(ins)}" title="${esc(label || ins)}">${esc(ins)}${label ? ' <small>' + label + '</small>' : ''}</button>`;
       }).join('')}</div></div>`).join('')}</div>`;
     const input = $('.line', host), errs = $('.errs', host), grid = $('.grid', host), stats = $('.stats', host);
+    function setTiers(list) {
+      host.querySelectorAll('.tier').forEach(b => b.setAttribute('aria-pressed', list.includes(+b.dataset.tier)));
+      host.querySelectorAll('.pg').forEach(g => { g.hidden = !list.includes(+g.dataset.tier); });
+    }
+    setTiers(opts.tiers || [0, 1, 2]);
+    host.querySelector('.tiers').addEventListener('click', ev => {
+      const b = ev.target.closest('.tier'); if (!b) return;
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+      setTiers([...host.querySelectorAll('.tier[aria-pressed=true]')].map(x => +x.dataset.tier));
+    });
     // Sur téléphone la zone de texte est cachée (on compose aux pastilles) ; « Clavier » la ressort.
     const hidden = () => getComputedStyle(input).display === 'none';
     const kb = $('.kb', host);
@@ -157,6 +174,7 @@
     return {
       input, get parsed() { return parsed; },
       set(v) { input.value = v; setBackup(null); render(); },
+      setTiers,
       enable(on) { input.disabled = !on; clr.disabled = !on; host.querySelectorAll('.chip').forEach(c => { c.disabled = !on; }); if (on && !hidden()) input.focus(); },
       highlight(i) { grid.querySelectorAll('.cell.on').forEach(c => c.classList.remove('on')); if (i >= 0 && grid.children[i]) grid.children[i].classList.add('on'); },
     };
@@ -314,207 +332,249 @@
     say('Écris une ligne et presse « Jouer ». Entrée enchaîne, Maj + Entrée superpose.');
   }
 
-  /* ---------- Battle « Simon » : question-réponse (solo contre MC Krash, ou versus) ----------
-   * Chacun reprend de mémoire la phrase de l'autre puis ajoute sa réponse.
-   * Une reprise ratée coûte un micro ; la phrase s'allonge tous les deux échanges. */
-  // niveau : [nom, base du chrono (s), secondes par temps à écrire, BPM, taux d'erreur de MC Krash par temps]
-  const LEVELS = { 1: ['Rookie', 10, 3, 88, 0.1], 2: ['Pro', 8, 2.2, 94, 0.06], 3: ['Légende', 6, 1.6, 100, 0.035] };
-  const LIVES = 3, MAX_TURNS = 14;
-  const lenAt = turn => Math.min(8, 2 + Math.floor(turn / 2));
-  const RULES = `
-    <details class="rules" open>
-      <summary>Règles : question-réponse façon Simon</summary>
-      <ol>
-        <li><b>Ouverture</b> : le premier joueur pose une phrase de 2 temps.</li>
-        <li><b>Écoute</b> : la phrase de l'adversaire est jouée deux fois, texte affiché. Puis le texte se cache.</li>
-        <li><b>Reprise + réponse</b> : tu tapes la phrase <b>de mémoire</b>, à l'identique, puis tu <b>ajoutes ta réponse</b> de même longueur. Ta réponse est ce que l'autre devra reprendre.</li>
-        <li><b>Micros</b> : chaque joueur a ${LIVES} micros. Une reprise avec au moins une erreur coûte 1 micro. C'est le <b>son</b> qui compte : <code>B</code> = <code>Boum</code>, <code>t</code> = <code>ts</code>. Seuls les accents (MAJUSCULES) comptent, pas les ghost notes.</li>
-        <li><b>Montée</b> : tous les deux échanges, la phrase gagne un temps (2 → 8).</li>
-        <li><b>Victoire</b> : sans micro, tu perds. Si personne ne tombe, celui qui a le plus de micros gagne. Égalité : les juges départagent au style.</li>
-      </ol>
-      <p><b>Stratégie</b> : pose une réponse dure à retenir (contractions, accents, silences placés), mais que tu arrives à écrire avant la fin du chrono. Une réponse plus courte est complétée par des silences, une plus longue est coupée.</p>
-      <h3>Les juges (style, pour le départage)</h3>
-      <ul>
-        <li><b>DJ Trame · Technique</b> : techniques 45 % (chops, flares, roulements, accords, échos, effets), variété d'instruments 30 %, densité de sons 25 %.</li>
-        <li><b>Lady Bulle · Groove</b> : kick sur le 1 et caisse sur les temps 2 et 4 (40 %), syncopes 35 %, nuances ghost/normal/accent 25 %.</li>
-        <li><b>Grand Tag · Vitesse</b> : temps restant au chrono 60 %, ambition de la ligne 40 %.</li>
-      </ul>
-      <p>Chaque juge note la réponse sur 10. Une réponse trop courte ou mal orthographiée (syllabes inconnues) fait baisser toutes les notes.</p>
-    </details>`;
+  /* ---------- Battle en flow continu (solo contre MC Krash, ou versus) ----------
+   * La phrase à reprendre tourne en boucle (nombre de boucles limité) pendant qu'on écrit ;
+   * le DROP s'enchaîne à la mesure suivante. Deux règles : question-réponse, ou Simon (chaîne). */
+  const LEVELS = {
+    1: { name: 'Rookie', reps: 5, show: 2, bpm: 88, err: 0.1, tiers: [0], cpuAt: 3 },
+    2: { name: 'Pro', reps: 4, show: 1, bpm: 94, err: 0.06, tiers: [0, 1], cpuAt: 2 },
+    3: { name: 'Légende', reps: 3, show: 0, bpm: 100, err: 0.035, tiers: [0, 1, 2], cpuAt: 1 },
+  };
+  const LIVES = 3;
+  const RULES_SEEN = 'boomtchack.regles';
+  function showRules() { const d = $('#rules'); if (d && !d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } } }
+  function rulesOnce() {
+    let seen = false;
+    try { seen = !!localStorage.getItem(RULES_SEEN); localStorage.setItem(RULES_SEEN, '1'); } catch (e) { seen = state.rulesSeen; }
+    state.rulesSeen = true;
+    if (!seen) showRules();
+  }
+  const blank = () => ({ raw: '.', events: [], meta: {} });
+  const pad = (steps, n) => { const o = steps.slice(0, n); while (o.length < n) o.push(blank()); return o; };
+  const unitFor = n => Math.max(8, Math.ceil(n / 8) * 8);
+
   function battle(kind) {
     show(true);
     const cpu = kind === 'battle';
     const cur = { need: 0, L: 0 };
     panel.innerHTML = `
-      <div class="vs">
-        <div class="p"><span id="n0">${cpu ? 'Toi' : 'Joueur 1'}</span><span class="dots mics" id="d0"></span></div>
-        <div class="x">VS</div>
-        <div class="p"><span id="n1">${cpu ? 'MC Krash' : 'Joueur 2'}</span><span class="dots mics" id="d1"></span></div>
-      </div>
-      ${RULES}
       <div class="row" id="setup">
+        <select id="rule" class="btn y" aria-label="Règle"><option value="qr">Question-réponse</option><option value="simon">Simon (chaîne)</option></select>
         ${cpu ? `<select id="lvl" class="btn y" aria-label="Niveau"><option value="1">Rookie</option><option value="2" selected>Pro</option><option value="3">Légende</option></select>`
-              : `<input class="line" id="nm0" value="Joueur 1" aria-label="Nom joueur 1" style="max-width:200px;min-height:44px">
-                 <input class="line" id="nm1" value="Joueur 2" aria-label="Nom joueur 2" style="max-width:200px;min-height:44px">
-                 <select id="chrono" class="btn y" aria-label="Chrono"><option value="2">Avec chrono</option><option value="0">Sans chrono (libre)</option></select>`}
+              : `<input class="line nm" id="nm0" value="Joueur 1" aria-label="Nom joueur 1">
+                 <input class="line nm" id="nm1" value="Joueur 2" aria-label="Nom joueur 2">
+                 <select id="chrono" class="btn y" aria-label="Boucles"><option value="4">4 boucles max</option><option value="0">Sans limite</option></select>`}
         <button class="btn go" id="start" type="button">Lancer la battle !</button>
+        <button class="btn" id="rbtn" type="button">Règles</button>
       </div>
-      <div class="say"><span class="who" id="who">…</span><span id="said">${cpu ? 'MC Krash ouvre : écoute, reprends, réponds.' : 'Joueur 1 ouvre. Pendant que l\'autre écrit, on détourne les yeux !'}</span></div>
-      <div class="row"><span class="cartouche" id="phase">En attente</span><span class="cartouche alt" id="need" hidden></span></div>
-      <div class="timer"><i id="bar"></i></div>
+      <div class="row" id="ingame" hidden>
+        <span class="cartouche" id="need">–</span>
+        <button class="btn" id="rbtn2" type="button">Règles</button>
+        <button class="btn" id="quit" type="button">Abandonner</button>
+        <button class="btn y" id="keep" type="button" hidden>Sauver ma ligne</button>
+      </div>
       <div id="ed"></div>
       <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
-        <span class="cartouche" id="secs">–</span>
-        <button class="btn y" id="keep" type="button" hidden>Sauver ma dernière ligne</button></div>
-      <div id="cmp"></div>
-      <div class="cards" id="cards"></div><div class="total" id="total"></div>`;
+        <span class="cartouche" id="secs">–</span></div>
+      <details class="jd"><summary>Détail des juges (dernière réponse)</summary><div class="cards" id="cards"></div><div class="total" id="total"></div></details>`;
+    $('#hud').innerHTML = `
+      <div class="hp l"><b id="hn0">${cpu ? 'Toi' : 'Joueur 1'}</b><span class="mics" id="d0"></span></div>
+      <div class="hp r"><b id="hn1">${cpu ? 'MC Krash' : 'Joueur 2'}</b><span class="mics" id="d1"></span></div>
+      <div class="hmid"><span id="hphase">${cpu ? 'Toi vs MC Krash' : 'Versus'}</span><span class="reps" id="hreps"></span></div>
+      <div class="hline" id="hline"></div>
+      <div class="hjudges" id="hjudges"></div>`;
+    [0, 1].forEach(p => setMics(p, LIVES));
     let submit = null;
     const ed = editor($('#ed'), {
+      tiers: cpu ? LEVELS[2].tiers : [0, 1],
       onEnter: () => submit && submit(),
       cellClass: i => i < cur.need ? 'rep' : i < cur.need + cur.L ? 'ans' : 'over',
       onChange: p => {
         if (!cur.L) return;
         const n = p.steps.length;
-        $('#need').textContent = (cur.need ? `Reprise ${Math.min(n, cur.need)}/${cur.need} · ` : '') + `Réponse ${Math.max(0, Math.min(n - cur.need, cur.L))}/${cur.L}`;
+        $('#need').textContent = (cur.need ? `Reprise ${Math.min(n, cur.need)}/${cur.need} · ` : '') + `${cur.need ? 'Ajout' : 'Ouverture'} ${Math.max(0, Math.min(n - cur.need, cur.L))}/${cur.L}`;
       },
     });
     ed.enable(false);
+    if (cpu) $('#lvl').onchange = ev => ed.setTiers(LEVELS[ev.target.value].tiers);
     $('#drop').onclick = () => submit && submit();
+    $('#rbtn').onclick = $('#rbtn2').onclick = showRules;
+    $('#quit').onclick = () => go(kind);
     $('#start').onclick = () => run(kind, ed, f => { submit = f; }, cur);
-    [0, 1].forEach(p => setMics(p, LIVES));
-    say(cpu ? 'Lis les règles, choisis ton niveau et lance la battle.' : 'Entrez vos noms et lancez la battle.');
+    say(cpu ? 'Choisis la règle et le niveau, puis lance la battle.' : 'Choisis la règle, entrez vos noms et lancez.');
+    rulesOnce();
   }
   function setMics(p, n) {
-    $('#d' + p).innerHTML = Array.from({ length: LIVES }, (_, i) => `<i class="${i < n ? 'w' : ''}"></i>`).join('');
-    $('#d' + p).setAttribute('aria-label', n + ' micros');
+    const el = $('#d' + p); if (!el) return;
+    el.innerHTML = Array.from({ length: LIVES }, (_, i) => `<i class="${i < n ? 'w' : ''}"></i>`).join('');
+    el.setAttribute('aria-label', n + ' micros');
   }
-
-  function human(ed, setSubmit, limit, alive) {
+  // La ligne affichée sur l'illustration : vignettes, cachées (?) ou colorées.
+  function hudLine(steps, o) {
+    o = o || {};
+    const el = $('#hline'); if (!el) return;
+    el.style.setProperty('--n', Math.max(4, steps.length));
+    el.innerHTML = steps.map((s, i) => `<span class="${o.cls ? o.cls(i) : ''}">${o.hide && !(o.keep && o.keep(i)) ? '?' : esc(s.raw)}</span>`).join('');
+  }
+  function hudReps(c, max) {
+    const el = $('#hreps'); if (!el) return;
+    el.innerHTML = max ? Array.from({ length: max }, (_, i) => `<i class="${i < c ? 'u' : i === c ? 'c' : ''}"></i>`).join('') : '';
+  }
+  function hudJudges(j, name) {
+    const el = $('#hjudges'); if (!el) return;
+    el.innerHTML = `<b>${esc(name)} · style <em>${j.total}</em></b>` + j.cards.map(c => `<span>${c.judge} <em>${c.score.toFixed(1)}</em></span>`).join('');
+    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  }
+  function writeTurn(ed, setSubmit, ended) {
     return new Promise(resolve => {
       ed.set(''); ed.enable(true); $('#drop').disabled = false;
       const t0 = performance.now();
-      const done = () => {
-        clearInterval(state.tick); setSubmit(null);
-        ed.enable(false); $('#drop').disabled = true;
+      let done = false;
+      const finish = () => {
+        if (done) return; done = true;
+        setSubmit(null); ed.enable(false); $('#drop').disabled = true;
         resolve({ line: ed.input.value.trim(), timeUsed: (performance.now() - t0) / 1000 });
       };
-      setSubmit(done);
-      clearInterval(state.tick);
-      state.tick = setInterval(() => {
-        if (!alive()) { clearInterval(state.tick); return; }
-        const el = (performance.now() - t0) / 1000;
-        if (!limit) { $('#secs').textContent = Math.floor(el) + ' s'; return; }
-        $('#bar').style.width = Math.max(0, 100 - el / limit * 100) + '%';
-        $('#secs').textContent = Math.max(0, Math.ceil(limit - el)) + ' s';
-        if (el >= limit) done();
-      }, 100);
+      setSubmit(finish);
+      ended.then(finish);
     });
   }
-
-  const blank = () => ({ raw: '.', events: [], meta: {} });
-  const hideLine = n => Array.from({ length: n }, () => '?').join(' ');
-  function showCompare(target, got, ok) {
-    const row = (steps, mark) => steps.map((s, i) => `<span class="${mark ? (ok[i] ? 'ok' : 'ko') : ''}">${esc(s ? s.raw : '∅')}</span>`).join('');
-    const errs = ok.filter(x => !x).length;
-    $('#cmp').innerHTML = `<div class="cmp">
-      <div><b>Phrase à reprendre</b><div class="toks">${row(target, false)}</div></div>
-      <div><b>Reprise</b><div class="toks">${row(target.map((_, i) => got[i]), true)}</div></div>
-      <p class="${errs ? 'bad' : 'good'}">${errs ? `${errs} erreur${errs > 1 ? 's' : ''} : −1 micro` : 'Reprise parfaite !'}</p></div>`;
+  function deferredOp(op) {
+    const d = {};
+    d.started = new Promise(r => { d.start = r; });
+    d.ended = new Promise(r => { d.end = r; });
+    return Object.assign(op, { d, onStart: () => d.start(), onEnd: () => d.end(), onCycle: c => d.cycle && d.cycle(c) });
   }
 
   async function run(kind, ed, setSubmit, cur) {
     A.init();
     const id = ++state.run, alive = () => id === state.run && state.mode === kind;
-    const cpu = kind === 'battle';
-    const lvlKey = cpu ? +$('#lvl').value : 2;
-    const lvl = LEVELS[lvlKey];
-    const timed = cpu || $('#chrono').value !== '0';
+    const cpu = kind === 'battle', simon = $('#rule').value === 'simon';
+    const lvKey = cpu ? +$('#lvl').value : 2, lv = LEVELS[lvKey];
+    const reps = cpu ? lv.reps : +$('#chrono').value;
     const names = cpu ? ['Toi', 'MC Krash'] : [$('#nm0').value.trim() || 'Joueur 1', $('#nm1').value.trim() || 'Joueur 2'];
-    $('#n0').textContent = names[0]; $('#n1').textContent = names[1];
-    $('#setup').hidden = true; $('#keep').hidden = true;
-    $('.rules').open = false;
+    $('#hn0').textContent = names[0]; $('#hn1').textContent = names[1];
+    $('#setup').hidden = true; $('#ingame').hidden = false; $('#keep').hidden = true;
     const lives = [LIVES, LIVES], style = [0, 0];
     [0, 1].forEach(p => setMics(p, LIVES));
-    const playLine = (steps, who, passes) => player.play({ steps }, { bpm: () => lvl[3], loop: () => false, passes, onEvent: e => onHit(e, who) });
-    let target = null; // la réponse que le prochain joueur doit reprendre
-    let who = cpu ? 1 : 0;
-    for (let turn = 0; turn < MAX_TURNS && lives[0] > 0 && lives[1] > 0; turn++, who = 1 - who) {
-      const L = lenAt(turn), need = target ? target.length : 0;
-      $('#cmp').innerHTML = ''; $('#cards').innerHTML = ''; $('#total').textContent = '';
-      $('#who').textContent = names[who];
-      $('#phase').textContent = `Échange ${turn + 1} · ${names[who]} · réponse de ${L} temps`;
+    const maxTurns = simon ? 30 : 14;
+    const lenAt = turn => simon ? (turn ? 1 : 2) : Math.min(8, 2 + Math.floor(turn / 2));
+    const stepDur = 60 / lv.bpm / 2;
+    let shown = null, perfMarks = null;
+    const mix = state.mixer = new A.Mixer({
+      bpm: () => lv.bpm,
+      onEvent: (e, li, l) => { if (l.who != null) onHit(e, l.who); },
+      onStep: (lid, idx, l) => {
+        if (!alive() || l.d !== shown) return;
+        const spans = $('#hline').children;
+        [...spans].forEach(x => x.classList.remove('on'));
+        if (spans[idx]) {
+          spans[idx].classList.add('on');
+          if (perfMarks && idx < perfMarks.length) { spans[idx].classList.add(perfMarks[idx] ? 'ok' : 'ko'); spans[idx].textContent = spans[idx].dataset.t || spans[idx].textContent; }
+        }
+      },
+    });
+    // le clic de fond : la musique ne s'arrête jamais entre deux phrases
+    const pulse = B.parseLine('cl . cl . cl . cl .');
+    pulse.steps.forEach(s => s.events.forEach(e => { e.vel = 0.22; }));
+    mix.queue({ type: 'add', keep: true, parsed: pulse });
 
-      // 1. Écoute de la phrase à reprendre (texte visible), puis on la cache.
-      if (target && !(cpu && who === 1)) {
-        $('#said').textContent = 'À reprendre : ' + target.map(s => s.raw).join(' ');
-        say(`${names[who]}, écoute bien…`);
-        await playLine(target, 1 - who, 2);
+    const question = (steps, need, L, author) => deferredOp({ type: 'replace', parsed: { steps: pad(steps, unitFor(need + L)) }, maxCycles: reps, who: author, tag: 'q' });
+    let target = [], who = cpu ? 1 : 0;
+    let q = question([], 0, lenAt(0), null);
+    mix.queue(q);
+
+    for (let turn = 0; turn < maxTurns; turn++, who = 1 - who) {
+      const L = lenAt(turn), need = target.length;
+      await q.d.started;
+      if (!alive()) return;
+      // --- la phrase à reprendre tourne : on l'affiche, puis on la cache
+      shown = q.d; perfMarks = null;
+      const visible = need && lv.show > 0;
+      $('#hphase').textContent = `${names[who]} · ${need ? (simon ? `chaîne de ${need} + 1 mot` : `reprise ${need} + réponse ${L}`) : `ouverture ${L} temps`}`;
+      hudLine(target, { hide: !visible, cls: () => 'q' });
+      hudReps(0, reps);
+      say(need ? `${names[who]} : reprends ${simon ? 'la chaîne' : 'la phrase'}${visible ? '' : ' (de mémoire !)'}, ajoute ${L} ${L > 1 ? 'temps' : 'mot'}, DROP.` : `${names[who]} : ouvre avec ${L} temps, DROP.`);
+      let cpuGo = null;
+      const cpuWhen = new Promise(r => { cpuGo = r; });
+      const cpuAt = Math.min(Math.max(1, lv.cpuAt + Math.round(Math.random())), Math.max(1, reps - 1));
+      q.d.cycle = c => {
         if (!alive()) return;
-        $('#said').textContent = 'À reprendre : ' + hideLine(need) + `  — puis ta réponse de ${L} temps`;
-      }
+        hudReps(c, reps);
+        if (need && c >= lv.show) hudLine(target, { hide: true, cls: () => 'q' });
+        $('#secs').textContent = reps ? `Boucle ${Math.min(c + 1, reps)}/${reps}` : `Boucle ${c + 1}`;
+        if (c >= cpuAt) cpuGo();
+      };
+      $('#secs').textContent = reps ? `Boucle 1/${reps}` : 'Boucle 1';
 
-      // 2. Écriture : reprise + réponse.
+      // --- écriture
       let line, timeUsed;
-      const limit = timed ? Math.round(lvl[1] + (need + L) * lvl[2]) : 0;
+      const t0 = performance.now();
       if (cpu && who === 1) {
-        $('#said').textContent = '…';
-        say('MC Krash réfléchit…'); await wait(900);
+        await Promise.race([cpuWhen, q.d.ended]);
         if (!alive()) return;
-        const err = lvl[4] * (1 + need / 8);
-        line = (target ? B.cpuCopy(target, err, lvlKey) : []).concat(B.cpuAnswer(L, lvlKey)).join(' ');
-        timeUsed = limit * rnd(0.3, 0.8);
+        line = (need ? B.cpuCopy(target, lv.err * (1 + need / 8), lvKey) : []).concat(B.cpuAnswer(L, lvKey)).join(' ');
+        timeUsed = (performance.now() - t0) / 1000;
       } else {
-        cur.need = need; cur.L = L; $('#need').hidden = false;
-        ed.set('');
-        say(need ? `${names[who]} : reprends les ${need} temps puis ajoute ${L} temps. DROP !` : `${names[who]} : ouvre avec ${L} temps. DROP !`);
-        ({ line, timeUsed } = await human(ed, setSubmit, limit, alive));
+        cur.need = need; cur.L = L;
+        ({ line, timeUsed } = await writeTurn(ed, setSubmit, q.d.ended));
         if (!alive()) return;
-        cur.L = 0; $('#need').hidden = true;
+        cur.L = 0;
         if (line) {
           const name = `${names[who]} · battle du ${stamp()}`, kept = line;
           $('#keep').hidden = false;
           $('#keep').onclick = () => { if (lib.add(name, kept)) { burst('SAUVÉ !'); say('Ligne sauvée : retrouve-la dans le Studio, « Mes lignes ».'); } };
         }
       }
-
-      // 3. On découpe : reprise | réponse (complétée de silences ou coupée à L temps).
+      // --- découpe : reprise | ajout
       const parsed = B.parseLine(line);
-      const rep = parsed.steps.slice(0, need);
-      const ans = parsed.steps.slice(need, need + L);
-      while (ans.length < L) ans.push(blank());
-      $('#said').textContent = line || '(silence gênant…)';
-      say(`Au mic : ${names[who]} !`);
-      await playLine(rep.concat(ans), who, 1);
-      if (!alive()) return;
-
-      // 4. Verdict de la reprise : le cœur de la battle.
-      if (target) {
-        const ok = B.compare(target, rep);
-        showCompare(target, rep, ok);
-        if (ok.every(Boolean)) burst('PARFAIT !');
-        else { lives[who]--; setMics(who, lives[who]); burst(lives[who] ? 'RATÉ ! −1 MICRO' : 'KO !'); }
-        await wait(1600);
-        if (!alive()) return;
-      }
-
-      // 5. Les juges notent le style de la réponse (décor + départage).
-      const j = B.judge({ steps: ans, errors: parsed.errors, text: line }, { timeUsed, timeLimit: limit, minLen: L });
+      const rep = pad(parsed.steps.slice(0, need), need);
+      const ans = pad(parsed.steps.slice(need, need + L), L);
+      const ok = need ? B.compare(target, rep) : [];
+      const perfect = ok.every(Boolean);
+      if (!perfect) lives[who]--;
+      const nextTarget = simon ? target.concat(ans) : ans;
+      const over = !lives[who] || turn + 1 >= maxTurns;
+      const perfSteps = pad(rep.concat(ans), unitFor(need + L));
+      const nextQ = over ? null : question(nextTarget, nextTarget.length, lenAt(turn + 1), who);
+      const perf = deferredOp({ type: 'replace', parsed: { steps: perfSteps }, maxCycles: 1, who, tag: 'perf', next: nextQ });
+      mix.queue(perf);
+      say(`DROP ! ${names[who]} enchaîne à la mesure suivante.`);
+      const lim = reps ? reps * unitFor(need + L) * stepDur : 0;
+      const j = B.judge(simon ? { steps: rep.concat(ans), errors: parsed.errors, text: line } : { steps: ans, errors: parsed.errors, text: line },
+        { timeUsed, timeLimit: lim, minLen: simon ? need + L : L });
       style[who] += j.total;
+
+      // --- la performance : on montre la ligne, la reprise se colore temps par temps
+      await perf.d.started;
+      if (!alive()) return;
+      shown = perf.d; perfMarks = need ? ok : null;
+      $('#hphase').textContent = `Au mic : ${names[who]}`;
+      hudReps(0, 0);
+      // en Légende, la réponse ne s'affiche jamais : on ne l'entend (et ne la lit en bulles) qu'une fois jouée
+      hudLine(rep.concat(ans), { cls: i => i < need ? 'rep' : 'ans', hide: lv.show === 0, keep: i => i < need });
+      [...$('#hline').children].forEach((sp, i) => { sp.dataset.t = (rep.concat(ans))[i].raw; });
+      await perf.d.ended;
+      if (!alive()) return;
+      if (need) { burst(perfect ? 'PARFAIT !' : lives[who] ? 'RATÉ ! −1 MICRO' : 'KO !'); setMics(who, lives[who]); }
+      hudJudges(j, names[who]);
       $('#cards').innerHTML = j.cards.map(c => `<div class="card"><div class="j">${c.judge} · ${c.topic}</div><div class="n">${c.score.toFixed(1)}</div>
         <small>${esc(c.comment)}</small><ul class="crit">${c.parts.map(([n, v, w]) => `<li><span>${n} <em>${w} %</em></span><i style="width:${Math.round(v * 100)}%"></i></li>`).join('')}</ul></div>`).join('');
       $('#total').textContent = `Style de ${names[who]} : ${j.total} / 100 (cumul ${style[who]})`;
-      target = ans;
-      await wait(2400);
-      if (!alive()) return;
+      if (over) break;
+      target = nextTarget; q = nextQ;
     }
 
+    mix.stop();
+    shown = null;
     const w = lives[0] !== lives[1] ? (lives[0] > lives[1] ? 0 : 1) : style[0] >= style[1] ? 0 : 1;
     const how = lives[0] !== lives[1] ? `${lives[w]} micro${lives[w] > 1 ? 's' : ''} contre ${lives[1 - w]}` : `égalité de micros, ${style[w]} points de style contre ${style[1 - w]}`;
     const msg = cpu ? (w === 0 ? 'VICTOIRE !' : 'DÉFAITE…') : `${names[w]} GAGNE !`;
+    await wait(1200);
+    if (!alive()) return;
     burst(msg); say(`${msg} ${how}.`);
-    $('#phase').textContent = 'Battle terminée : ' + how;
-    $('#said').textContent = `${names[w]} remporte la battle (${how}).`;
-    $('#setup').hidden = false; $('#start').textContent = 'Revanche !';
+    $('#hphase').textContent = msg;
+    $('#setup').hidden = false; $('#ingame').hidden = true; $('#start').textContent = 'Revanche !';
   }
 
   /* ---------- Oreille (QTE : choisis la bonne écriture) ---------- */
@@ -568,7 +628,8 @@
   const MODES = { studio, battle: () => battle('battle'), versus: () => battle('versus'), oreille };
   function go(mode) {
     if (!MODES[mode]) mode = 'studio';
-    state.run++; clearInterval(state.tick); player.stop(); fx.innerHTML = '';
+    state.run++; clearInterval(state.tick); player.stop(); fx.innerHTML = ''; $('#hud').innerHTML = '';
+    document.body.dataset.mode = mode;
     if (state.mixer) { state.mixer.stop(); state.mixer = null; }
     state.mode = mode;
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));

@@ -210,12 +210,17 @@
     if (this.o.onChange) this.o.onChange();
     return op.id;
   };
+  // Une couche : steps en boucle. Options : keep (survit aux « replace »), maxCycles (nombre
+  // de boucles avant de s'arrêter), next (op lancée pile quand elle s'arrête), who/tag (libres),
+  // onStart / onCycle(n) / onEnd (rappels à l'heure audio).
+  Mixer.prototype.layer = function (op, g) {
+    return Object.assign({}, op, { id: op.id || ++this.uid, steps: op.parsed.steps, start: g, muted: false });
+  };
   Mixer.prototype.apply = function () {
     const g = this.g;
     this.pending.forEach(op => {
-      const layer = { id: op.id, text: op.text, steps: op.parsed.steps, start: g, muted: false };
-      if (op.type === 'replace') this.layers = [layer];
-      else if (op.type === 'add') this.layers.push(layer);
+      if (op.type === 'replace') this.layers = this.layers.filter(l => l.keep).concat(this.layer(op, g));
+      else if (op.type === 'add') this.layers.push(this.layer(op, g));
       else if (op.type === 'set') { const l = this.layers.find(x => x.id === op.target); if (l) Object.assign(l, { text: op.text, steps: op.parsed.steps, start: g }); }
       else if (op.type === 'remove') this.layers = this.layers.filter(x => x.id !== op.target);
     });
@@ -244,16 +249,30 @@
         }
         if (!self.layers.length) { self.stop(); return; }
         const sd = 60 / o.bpm() / 2, at = next;
-        self.layers.forEach((l, li) => {
-          const idx = (self.g - l.start) % l.steps.length, id = l.id;
-          if (o.onStep) later(at, () => o.onStep(id, idx));
-          if (l.muted) return;
-          l.steps[idx].events.forEach(e => {
+        let i = 0, changed = false;
+        while (i < self.layers.length) {
+          const l = self.layers[i], len = l.steps.length, rel = self.g - l.start;
+          const idx = rel % len, cyc = Math.floor(rel / len);
+          if (rel === 0 && l.onStart) later(at, l.onStart);
+          if (idx === 0 && cyc > 0) {
+            if (l.maxCycles && cyc >= l.maxCycles) { // fin de la couche, la suivante démarre sur le même temps
+              self.layers.splice(i, 1); changed = true;
+              if (l.onEnd) later(at, l.onEnd);
+              if (l.next) self.layers.splice(i, 0, self.layer(l.next, self.g));
+              continue;
+            }
+            if (l.onCycle) later(at, () => l.onCycle(cyc));
+          }
+          const id = l.id, li = i;
+          if (o.onStep) later(at, () => o.onStep(id, idx, l));
+          if (!l.muted) l.steps[idx].events.forEach(e => {
             const t = at + e.t * sd;
             hit(e, t, e.dur * sd);
-            if (o.onEvent) later(t, () => o.onEvent(e, li));
+            if (o.onEvent) later(t, () => o.onEvent(e, li, l));
           });
-        });
+          i++;
+        }
+        if (changed && o.onChange) later(at, o.onChange);
         next += sd; self.g++;
       }
       self.timer = setTimeout(tick, 25);

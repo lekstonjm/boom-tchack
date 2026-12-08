@@ -187,3 +187,75 @@ label.chk input{width:22px;height:22px;accent-color:var(--mag)}
 .crit li span{position:relative;z-index:1;display:block;padding:1px 6px}
 .crit li em{font-style:normal;color:#555}
 .crit li i{position:absolute;inset:0 auto 0 0;background:#ffe27a}
+.tiers{margin:12px 0 0;gap:8px}
+.tier{min-height:40px;padding:6px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;cursor:pointer;
+  font:400 19px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;box-shadow:3px 3px 0 var(--ink);opacity:.55}
+.tier[aria-pressed=true]{background:var(--mag);color:#fff;opacity:1}
+.tiers .back{margin-left:auto;background:#fff}
+/* ---------- écran de jeu sur l'illustration ---------- */
+.stage{container-type:inline-size}
+.hud{position:absolute;inset:0;pointer-events:none;z-index:2;font-family:Rubik,sans-serif}
+.hud:empty{display:none}
+.hp{position:absolute;top:10px;display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:8px;
+  padding:3px 10px;box-shadow:3px 3px 0 var(--ink);font:400 clamp(16px,2.6cqw,26px)/1 Bangers,Impact,sans-serif;letter-spacing:.03em}
+.hp.l{left:10px;transform:rotate(-2deg)}.hp.r{right:10px;transform:rotate(2deg)}
+.hp.l b{color:#b38700}.hp.r b{color:var(--mag)}
+.hp .mics{display:inline-flex;gap:3px}
+.hp .mics i{width:clamp(9px,1.3cqw,14px);height:clamp(13px,1.9cqw,20px);border:2px solid var(--ink);border-radius:3px;background:#fff}
+.hp .mics i.w{background:var(--red)}
+.hmid{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;max-width:44%}
+.hmid span:first-child{background:var(--yel);border:3px solid var(--ink);padding:2px 10px;font-weight:800;font-size:clamp(11px,1.6cqw,16px);
+  box-shadow:3px 3px 0 var(--ink);text-align:center}
+.reps{display:flex;gap:4px}
+.reps i{width:clamp(10px,1.5cqw,16px);height:clamp(10px,1.5cqw,16px);border:2px solid var(--ink);border-radius:50%;background:#fff}
+.reps i.u{background:#555}.reps i.c{background:var(--red);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:#fff}}
+.hline{position:absolute;top:24%;left:50%;transform:translateX(-50%);width:44%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;
+  font:600 clamp(11px,calc(26cqw / var(--n,8)),26px)/1.15 ui-monospace,Menlo,monospace}
+.hline span{border:2.5px solid var(--ink);border-radius:6px;padding:.2em .4em;background:#fff;box-shadow:2px 2px 0 var(--ink);transition:transform .08s}
+.hline span.q{background:#fff}
+.hline span.rep{background:#dff3ff}.hline span.ans{background:#ffe6f1}
+.hline span.on{transform:translateY(-4px) scale(1.12);background:var(--yel)}
+.hline span.ok{background:#9DF08A}.hline span.ko{background:#FF9AA2;text-decoration:line-through}
+.hjudges{position:absolute;right:10px;bottom:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52%;opacity:0}
+.hjudges.in{animation:judges 4.5s ease-out forwards}
+.hjudges b,.hjudges span{background:#fff;border:2.5px solid var(--ink);border-radius:6px;padding:2px 8px;box-shadow:2px 2px 0 var(--ink);font-size:clamp(11px,1.5cqw,15px)}
+.hjudges b{background:var(--yel)}
+.hjudges em{font:400 1.25em/1 Bangers,Impact,sans-serif;color:var(--red);font-style:normal}
+@keyframes judges{0%{opacity:0;transform:translateY(16px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
+body[data-mode=battle] .caption,body[data-mode=versus] .caption{max-width:46%;font-size:13px;font-weight:400;opacity:.92}
+body[data-mode=battle] .stage,body[data-mode=versus] .stage{position:sticky;top:6px;z-index:6;max-height:42vh}
+.jd{margin-top:14px}.jd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+#ingame .cartouche{background:var(--cy)}
+/* ---------- règles en fenêtre ---------- */
+.modal{max-width:min(720px,92vw);max-height:86vh;overflow:auto;border:5px solid var(--ink);border-radius:8px;box-shadow:10px 10px 0 var(--ink);
+  background:var(--paper);padding:clamp(16px,3vw,28px);color:var(--ink)}
+.modal::backdrop{background:rgba(17,17,17,.55)}
+.modal h2{margin:0 0 6px;font:400 clamp(30px,4vw,42px)/1 Bangers,Impact,sans-serif;letter-spacing:.03em}
+.modal h3{margin:14px 0 4px;font:400 22px/1.1 Bangers,Impact,sans-serif;letter-spacing:.03em}
+.modal p,.modal ul{margin:4px 0}.modal ul{padding-left:20px}
+.modal table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0}
+.modal th,.modal td{border:2px solid var(--ink);padding:4px 8px;text-align:left}
+.modal th{background:var(--yel)}
+.modal form{margin-top:14px;text-align:right}
+@media (max-width:600px){
+  .hline{top:30%;width:60%}
+  .hjudges{max-width:70%}
+  body[data-mode=battle] .caption,body[data-mode=versus] .caption{display:none}
+  body[data-mode=battle] .stage,body[data-mode=versus] .stage{top:0;border-width:3px;box-shadow:4px 4px 0 var(--ink)}
+}
+@media (max-width:600px){
+  .hp{top:6px;padding:2px 6px;font-size:15px;gap:4px;box-shadow:2px 2px 0 var(--ink);border-width:2px}
+  .hp.l{left:6px}.hp.r{right:6px}
+  .hmid{top:38px}
+  .hmid span:first-child{display:none}
+  .hjudges span{display:none}
+  .hjudges{right:6px;bottom:6px}
+  #ingame{gap:6px}
+  #ingame .btn{min-height:40px;font-size:17px;padding:5px 10px}
+  #ingame .cartouche{font-size:13px;flex:1 1 100%}
+  .modal table{font-size:13px}
+}
+.reps{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 6px;box-shadow:2px 2px 0 var(--ink)}
+.reps:empty{display:none}
+@media (max-width:600px){.reps i{width:13px;height:13px}.hmid{top:36px}}
