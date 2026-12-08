@@ -172,8 +172,9 @@ style des juges départage.
 restantes, la phrase en vignettes (surlignées au temps, cachées après les boucles de lecture),
 la reprise qui se colore vert/rouge pendant qu'on la joue, et les notes des juges quelques
 secondes. Elle reste collée en haut de l'écran pendant la battle. Les règles s'ouvrent en
-fenêtre à la première visite, puis via le bouton « Règles » de l'en-tête (avec « Abandonner »
-pendant la partie). La ligne qu'on tape s'affiche dans une bande d'une ligne, de hauteur fixe
+fenêtre à la première visite, puis via le bouton « Règles » de la barre du bas.
+La barre du bas regroupe DROP, le compteur de boucles, la saisie en cours, et une rangée
+compacte : Clavier (téléphone), Effacer, Règles, Abandonner (pendant la partie). La ligne qu'on tape s'affiche dans une bande d'une ligne, de hauteur fixe
 (bleu = reprise, rose = ajout, barré = en trop) : rien ne bouge sous les doigts.
 
 **Écran de fin** : VICTOIRE ou DÉFAITE, puis le bilan des deux joueurs (micros restants,

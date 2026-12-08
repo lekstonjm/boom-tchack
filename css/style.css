@@ -303,3 +303,18 @@ body[data-playing] #hquit{display:inline-flex;align-items:center}
   .dropbar .btn{flex:none;padding:6px 12px}
   .dropbar .cartouche{font-size:12px;padding:3px 6px;white-space:nowrap}
 }
+/* ---------- barre du bas : DROP + outils compacts ---------- */
+.dropbar{display:grid;gap:8px}
+.dropbar .main{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.cartouche:empty{display:none}
+.tools{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.tools .btn{flex:none;min-height:36px;padding:4px 10px;font-size:16px;box-shadow:2px 2px 0 var(--ink);min-width:0}
+#quit{display:none}
+body[data-playing] #quit{display:inline-flex;align-items:center}
+.tools .kb{display:none}
+@media (max-width:600px){
+  .tools .kb{display:inline-flex;align-items:center}
+  #ed.ed-compact .edrow{display:none}
+  #ed.ed-compact.kbd .edrow{display:flex}
+}
+.row.dropbar{display:flex}

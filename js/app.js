@@ -380,8 +380,14 @@
         <button class="btn go" id="start" type="button">Lancer la battle !</button>
       </div>
       <div id="ed"></div>
-      <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP !</button>
-        <span class="cartouche" id="secs">–</span><span class="cartouche alt" id="need">–</span></div>
+      <div class="dropbar">
+        <div class="main"><button class="btn go" id="drop" type="button" disabled>DROP !</button>
+          <span class="cartouche" id="secs"></span><span class="cartouche alt" id="need"></span></div>
+        <div class="tools" id="tools">
+          <button class="btn sm" id="rbtn" type="button">Règles</button>
+          <button class="btn sm" id="quit" type="button">Abandonner</button>
+        </div>
+      </div>
       <details class="jd"><summary>Détail des juges (dernière réponse)</summary><div class="cards" id="cards"></div><div class="total" id="total"></div></details>`;
     $('#hud').innerHTML = `
       <div class="hp l"><b id="hn0">${cpu ? 'Toi' : 'Joueur 1'}</b><span class="mics" id="d0"></span></div>
@@ -403,6 +409,10 @@
       },
     });
     ed.enable(false);
+    // les boutons secondaires de l'éditeur (Clavier, Effacer) rejoignent la barre du bas
+    $('#tools').prepend($('#ed .kb'), $('#clr'));
+    $('#rbtn').onclick = showRules;
+    $('#quit').onclick = () => go(kind);
     if (cpu) $('#lvl').onchange = ev => ed.setTiers(LEVELS[ev.target.value].tiers);
     $('#drop').onclick = () => submit && submit();
     $('#start').onclick = () => run(kind, ed, f => { submit = f; }, cur);
@@ -526,7 +536,7 @@
         cur.need = need; cur.L = L;
         ({ line, timeUsed } = await writeTurn(ed, setSubmit, q.d.ended));
         if (!alive()) return;
-        cur.L = 0;
+        cur.L = 0; $('#need').textContent = '';
         if (line) stats[who].lines.push(line);
       }
       // --- découpe : reprise | ajout
@@ -681,7 +691,5 @@
     if (b) { history.replaceState(null, '', '#' + b.dataset.mode); go(b.dataset.mode); }
   });
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
-  $('#hrules').onclick = showRules;
-  $('#hquit').onclick = () => go(state.mode);
   go(location.hash.slice(1));
 }
