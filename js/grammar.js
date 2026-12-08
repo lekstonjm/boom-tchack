@@ -168,7 +168,8 @@
     });
     const meta = { chop: chop > 1, subdiv, chord: parts.length > 1, echo, roll, fx };
     const out = [];
-    for (let r = 0; r < rep; r++) out.push(makeStep(tok, events.map(e => Object.assign({}, e)), meta));
+    const raw = rep > 1 ? tok.replace(/\*\d+$/, '') : tok; // ts*4 -> 4 temps « ts »
+    for (let r = 0; r < rep; r++) out.push(makeStep(raw, events.map(e => Object.assign({}, e)), meta));
     return out;
   }
 
@@ -219,6 +220,17 @@
     return flatten(parsed).map(e => e.inst + '@' + e.at.toFixed(3)).sort().join(',');
   }
 
+  // Empreinte d'un temps : ce qu'on entend (instrument, position, accent), pas l'orthographe.
+  // B = Boum = P ; seules les MAJUSCULES (accent) comptent, pas les ghost notes.
+  function stepSig(step) {
+    if (!step) return '';
+    return step.events.map(e => e.inst + '@' + e.t.toFixed(3) + (e.vel >= 1 ? '!' : '')).sort().join(',');
+  }
+  // Compare une reprise à la phrase cible, temps par temps.
+  function compare(target, got) {
+    return target.map((t, i) => stepSig(t) === stepSig(got[i]));
+  }
+
   /* ---------------- Les juges ---------------- */
   const clamp = x => Math.max(0, Math.min(1, x));
 
@@ -265,7 +277,8 @@
   function judge(parsed, opts) {
     opts = opts || {};
     const m = metrics(parsed);
-    const base = m.length * m.valid;
+    const len = opts.minLen ? clamp(m.steps / opts.minLen) : m.length;
+    const base = len * m.valid;
     const speed = opts.timeLimit ? clamp(1 - opts.timeUsed / opts.timeLimit) : 0.5;
     let copy = 1;
     if (opts.against && parsed.steps.length && signature(parsed) === signature(opts.against)) copy = 0.3;
@@ -276,10 +289,13 @@
     const s10 = x => Math.round(x * 100) / 10;
     const cards = [
       { judge: 'DJ Trame', topic: 'Technique', score: s10(tech),
+        parts: [['technique', m.technique, 45], ['variété', m.variety, 30], ['densité', m.density, 25]],
         comment: m.counts.flares ? 'Les flares, ça tranche.' : m.counts.chops ? 'Joli chop.' : 'Contracte tes mots, chope des doubles !' },
       { judge: 'Lady Bulle', topic: 'Groove', score: s10(flow),
+        parts: [['kick sur le 1, caisse sur 2 et 4', m.groove, 40], ['syncopes', m.syncopation, 35], ['nuances', m.dynamics, 25]],
         comment: m.groove >= 1 ? 'Le boum-tchak est carré.' : m.syncopation > 0.5 ? 'Ça swingue de travers, j\'aime.' : 'Pose le kick sur le 1, la caisse sur le 2.' },
       { judge: 'Grand Tag', topic: 'Vitesse', score: s10(rap),
+        parts: [['temps restant au chrono', speed, 60], ['ambition', Math.max(m.technique, m.density), 40]],
         comment: speed > 0.6 ? 'Écrit à la vitesse d\'un graff.' : speed > 0.3 ? 'Dans les temps.' : 'Trop lent, la foule s\'endort.' },
     ];
     if (copy < 1) cards.forEach(c => { c.comment = 'Tu copies ton adversaire ?!'; });
@@ -343,7 +359,38 @@
     return { answer, choices };
   }
 
-  const api = { INSTRUMENTS, ONSETS, parseWord, parseLine, flatten, signature, metrics, judge, CPU_LINES, QUIZ_POOL, quiz, mutate };
+  /* ---------- Battle « Simon » : MC Krash ---------- */
+  const SIMON_POOL = {
+    1: ['Boum', 'ts', 'Pf', '.', 'B', 'K', 't', 'Tchak', 'Boum', 'ts'],
+    2: ['Boum', 'ts', 'Pf', '.', 'tk', 'Bts', "Pf'", 'tsss', 'Kch', 'tktk', 'B+ts', 'Tak', 'mmm'],
+    3: ['B', 'tk', "Pf''", 'tsss', 'Kch', 'tktk', 'B+Tss', 'PF^2', 'Brrr', 'wiki', 'TAkatak', "Kch'", 'bB', 'Gummm', 'BRooow', 'TAK', '.'],
+  };
+  const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+  // Une réponse de L temps, plus riche selon le niveau.
+  function cpuAnswer(L, level, rnd) {
+    rnd = rnd || Math.random;
+    const pool = SIMON_POOL[level] || SIMON_POOL[1];
+    const out = [];
+    for (let i = 0; i < L; i++) {
+      if (i % 4 === 0 && rnd() < 0.6) out.push(level > 2 ? pick(['B', 'BOUM', 'B+Tss', 'Gummm'], rnd) : 'Boum');
+      else if (i % 4 === 2 && rnd() < 0.5) out.push(level > 1 ? pick(['Pf', 'Kch', 'TAK', "Pf'"], rnd) : 'Pf');
+      else out.push(pick(pool, rnd));
+    }
+    return out;
+  }
+  // MC Krash reprend une phrase : chaque temps a une chance d'être raté.
+  function cpuCopy(steps, errRate, level, rnd) {
+    rnd = rnd || Math.random;
+    const pool = SIMON_POOL[level] || SIMON_POOL[1];
+    return steps.map(st => {
+      if (rnd() >= errRate) return st.raw;
+      let w, guard = 0;
+      do { w = pick(pool, rnd); } while (guard++ < 20 && stepSig(parseLine(w).steps[0]) === stepSig(st));
+      return w;
+    });
+  }
+
+  const api = { stepSig, compare, cpuAnswer, cpuCopy, INSTRUMENTS, ONSETS, parseWord, parseLine, flatten, signature, metrics, judge, CPU_LINES, QUIZ_POOL, quiz, mutate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BTK = api;
 })(this);

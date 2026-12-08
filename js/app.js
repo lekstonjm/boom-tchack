@@ -113,7 +113,7 @@
       parsed = B.parseLine(input.value);
       errs.textContent = parsed.errors.length ? '⚠ ' + parsed.errors.slice(0, 3).join(' · ') : '';
       const bars = new Set(parsed.bars);
-      grid.innerHTML = parsed.steps.map((s, i) => `<div class="cell${bars.has(i) && i ? ' bar' : ''}"><span class="tk">${esc(s.raw)}</span><div class="ev">${s.events.map(e =>
+      grid.innerHTML = parsed.steps.map((s, i) => `<div class="cell${bars.has(i) && i ? ' bar' : ''}${opts.cellClass ? ' ' + opts.cellClass(i) : ''}"><span class="tk">${esc(s.raw)}</span><div class="ev">${s.events.map(e =>
         `<i style="left:${e.t * 100}%;width:${e.dur * 100}%;height:${30 + e.vel * 70}%;--c:${B.INSTRUMENTS[e.inst].color}"></i>`).join('')}</div></div>`).join('');
       const m = B.metrics(parsed), c = m.counts;
       stats.innerHTML = parsed.steps.length ? [
@@ -314,38 +314,79 @@
     say('Écris une ligne et presse « Jouer ». Entrée enchaîne, Maj + Entrée superpose.');
   }
 
-  /* ---------- Battle (solo contre MC Krash, ou versus à deux) ---------- */
-  const LEVELS = { 1: ['Rookie', 30, 88, [0.5, 0.8]], 2: ['Pro', 22, 94, [0.35, 0.65]], 3: ['Légende', 16, 100, [0.2, 0.45]] };
+  /* ---------- Battle « Simon » : question-réponse (solo contre MC Krash, ou versus) ----------
+   * Chacun reprend de mémoire la phrase de l'autre puis ajoute sa réponse.
+   * Une reprise ratée coûte un micro ; la phrase s'allonge tous les deux échanges. */
+  // niveau : [nom, base du chrono (s), secondes par temps à écrire, BPM, taux d'erreur de MC Krash par temps]
+  const LEVELS = { 1: ['Rookie', 10, 3, 88, 0.1], 2: ['Pro', 8, 2.2, 94, 0.06], 3: ['Légende', 6, 1.6, 100, 0.035] };
+  const LIVES = 3, MAX_TURNS = 14;
+  const lenAt = turn => Math.min(8, 2 + Math.floor(turn / 2));
+  const RULES = `
+    <details class="rules" open>
+      <summary>Règles : question-réponse façon Simon</summary>
+      <ol>
+        <li><b>Ouverture</b> : le premier joueur pose une phrase de 2 temps.</li>
+        <li><b>Écoute</b> : la phrase de l'adversaire est jouée deux fois, texte affiché. Puis le texte se cache.</li>
+        <li><b>Reprise + réponse</b> : tu tapes la phrase <b>de mémoire</b>, à l'identique, puis tu <b>ajoutes ta réponse</b> de même longueur. Ta réponse est ce que l'autre devra reprendre.</li>
+        <li><b>Micros</b> : chaque joueur a ${LIVES} micros. Une reprise avec au moins une erreur coûte 1 micro. C'est le <b>son</b> qui compte : <code>B</code> = <code>Boum</code>, <code>t</code> = <code>ts</code>. Seuls les accents (MAJUSCULES) comptent, pas les ghost notes.</li>
+        <li><b>Montée</b> : tous les deux échanges, la phrase gagne un temps (2 → 8).</li>
+        <li><b>Victoire</b> : sans micro, tu perds. Si personne ne tombe, celui qui a le plus de micros gagne. Égalité : les juges départagent au style.</li>
+      </ol>
+      <p><b>Stratégie</b> : pose une réponse dure à retenir (contractions, accents, silences placés), mais que tu arrives à écrire avant la fin du chrono. Une réponse plus courte est complétée par des silences, une plus longue est coupée.</p>
+      <h3>Les juges (style, pour le départage)</h3>
+      <ul>
+        <li><b>DJ Trame · Technique</b> : techniques 45 % (chops, flares, roulements, accords, échos, effets), variété d'instruments 30 %, densité de sons 25 %.</li>
+        <li><b>Lady Bulle · Groove</b> : kick sur le 1 et caisse sur les temps 2 et 4 (40 %), syncopes 35 %, nuances ghost/normal/accent 25 %.</li>
+        <li><b>Grand Tag · Vitesse</b> : temps restant au chrono 60 %, ambition de la ligne 40 %.</li>
+      </ul>
+      <p>Chaque juge note la réponse sur 10. Une réponse trop courte ou mal orthographiée (syllabes inconnues) fait baisser toutes les notes.</p>
+    </details>`;
   function battle(kind) {
     show(true);
     const cpu = kind === 'battle';
+    const cur = { need: 0, L: 0 };
     panel.innerHTML = `
       <div class="vs">
-        <div class="p"><span id="n0">${cpu ? 'Toi' : 'Joueur 1'}</span><span class="dots" id="d0"><i></i><i></i></span></div>
+        <div class="p"><span id="n0">${cpu ? 'Toi' : 'Joueur 1'}</span><span class="dots mics" id="d0"></span></div>
         <div class="x">VS</div>
-        <div class="p"><span id="n1">${cpu ? 'MC Krash' : 'Joueur 2'}</span><span class="dots" id="d1"><i></i><i></i></span></div>
+        <div class="p"><span id="n1">${cpu ? 'MC Krash' : 'Joueur 2'}</span><span class="dots mics" id="d1"></span></div>
       </div>
+      ${RULES}
       <div class="row" id="setup">
-        ${cpu ? `<select id="lvl" class="btn y" aria-label="Niveau"><option value="1">Rookie · 30 s</option><option value="2" selected>Pro · 22 s</option><option value="3">Légende · 16 s</option></select>`
+        ${cpu ? `<select id="lvl" class="btn y" aria-label="Niveau"><option value="1">Rookie</option><option value="2" selected>Pro</option><option value="3">Légende</option></select>`
               : `<input class="line" id="nm0" value="Joueur 1" aria-label="Nom joueur 1" style="max-width:200px;min-height:44px">
                  <input class="line" id="nm1" value="Joueur 2" aria-label="Nom joueur 2" style="max-width:200px;min-height:44px">
-                 <select id="chrono" class="btn y" aria-label="Chrono"><option value="20">Chrono 20 s</option><option value="30">Chrono 30 s</option><option value="0">Sans chrono (libre)</option></select>`}
+                 <select id="chrono" class="btn y" aria-label="Chrono"><option value="2">Avec chrono</option><option value="0">Sans chrono (libre)</option></select>`}
         <button class="btn go" id="start" type="button">Lancer la battle !</button>
       </div>
-      <div class="say"><span class="who" id="who">…</span><span id="said">${cpu ? 'Au meilleur des 3 rounds. MC Krash ouvre, tu réponds.' : 'Au meilleur des 3 rounds, chacun son tour au clavier.'}</span></div>
-      <div class="row"><span class="cartouche" id="phase">En attente</span></div>
+      <div class="say"><span class="who" id="who">…</span><span id="said">${cpu ? 'MC Krash ouvre : écoute, reprends, réponds.' : 'Joueur 1 ouvre. Pendant que l\'autre écrit, on détourne les yeux !'}</span></div>
+      <div class="row"><span class="cartouche" id="phase">En attente</span><span class="cartouche alt" id="need" hidden></span></div>
       <div class="timer"><i id="bar"></i></div>
       <div id="ed"></div>
       <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
         <span class="cartouche" id="secs">–</span>
         <button class="btn y" id="keep" type="button" hidden>Sauver ma dernière ligne</button></div>
+      <div id="cmp"></div>
       <div class="cards" id="cards"></div><div class="total" id="total"></div>`;
     let submit = null;
-    const ed = editor($('#ed'), { onEnter: () => submit && submit() });
+    const ed = editor($('#ed'), {
+      onEnter: () => submit && submit(),
+      cellClass: i => i < cur.need ? 'rep' : i < cur.need + cur.L ? 'ans' : 'over',
+      onChange: p => {
+        if (!cur.L) return;
+        const n = p.steps.length;
+        $('#need').textContent = (cur.need ? `Reprise ${Math.min(n, cur.need)}/${cur.need} · ` : '') + `Réponse ${Math.max(0, Math.min(n - cur.need, cur.L))}/${cur.L}`;
+      },
+    });
     ed.enable(false);
     $('#drop').onclick = () => submit && submit();
-    $('#start').onclick = () => run(kind, ed, f => { submit = f; });
-    say(cpu ? 'Choisis ton niveau, puis lance la battle.' : 'Entrez vos noms et lancez la battle.');
+    $('#start').onclick = () => run(kind, ed, f => { submit = f; }, cur);
+    [0, 1].forEach(p => setMics(p, LIVES));
+    say(cpu ? 'Lis les règles, choisis ton niveau et lance la battle.' : 'Entrez vos noms et lancez la battle.');
+  }
+  function setMics(p, n) {
+    $('#d' + p).innerHTML = Array.from({ length: LIVES }, (_, i) => `<i class="${i < n ? 'w' : ''}"></i>`).join('');
+    $('#d' + p).setAttribute('aria-label', n + ' micros');
   }
 
   function human(ed, setSubmit, limit, alive) {
@@ -370,71 +411,109 @@
     });
   }
 
-  async function run(kind, ed, setSubmit) {
+  const blank = () => ({ raw: '.', events: [], meta: {} });
+  const hideLine = n => Array.from({ length: n }, () => '?').join(' ');
+  function showCompare(target, got, ok) {
+    const row = (steps, mark) => steps.map((s, i) => `<span class="${mark ? (ok[i] ? 'ok' : 'ko') : ''}">${esc(s ? s.raw : '∅')}</span>`).join('');
+    const errs = ok.filter(x => !x).length;
+    $('#cmp').innerHTML = `<div class="cmp">
+      <div><b>Phrase à reprendre</b><div class="toks">${row(target, false)}</div></div>
+      <div><b>Reprise</b><div class="toks">${row(target.map((_, i) => got[i]), true)}</div></div>
+      <p class="${errs ? 'bad' : 'good'}">${errs ? `${errs} erreur${errs > 1 ? 's' : ''} : −1 micro` : 'Reprise parfaite !'}</p></div>`;
+  }
+
+  async function run(kind, ed, setSubmit, cur) {
     A.init();
     const id = ++state.run, alive = () => id === state.run && state.mode === kind;
     const cpu = kind === 'battle';
-    const lvl = cpu ? LEVELS[$('#lvl').value] : null;
-    const limit = cpu ? lvl[1] : +$('#chrono').value;
+    const lvlKey = cpu ? +$('#lvl').value : 2;
+    const lvl = LEVELS[lvlKey];
+    const timed = cpu || $('#chrono').value !== '0';
     const names = cpu ? ['Toi', 'MC Krash'] : [$('#nm0').value.trim() || 'Joueur 1', $('#nm1').value.trim() || 'Joueur 2'];
     $('#n0').textContent = names[0]; $('#n1').textContent = names[1];
-    $('#setup').hidden = true;
-    const wins = [0, 0];
-    const bpm = cpu ? lvl[2] : 92;
-    const setDots = () => [0, 1].forEach(p => $('#d' + p).querySelectorAll('i').forEach((d, i) => d.classList.toggle('w', i < wins[p])));
-    for (let r = 1; r <= 3 && wins[0] < 2 && wins[1] < 2; r++) {
-      const order = cpu || r % 2 === 0 ? [1, 0] : [0, 1];
-      const score = [0, 0];
-      let prev = null;
-      $('#cards').innerHTML = ''; $('#total').textContent = '';
-      for (const who of order) {
-        $('#phase').textContent = `Round ${r} · ${names[who]} au mic`;
-        $('#who').textContent = names[who];
-        let line, timeUsed;
-        if (cpu && who === 1) {
-          $('#said').textContent = '…';
-          const pool = B.CPU_LINES[$('#lvl').value];
-          line = pool[Math.floor(Math.random() * pool.length)];
-          timeUsed = limit * rnd(lvl[3][0], lvl[3][1]);
-          say('MC Krash prend le mic…'); await wait(900);
-        } else {
-          $('#said').textContent = prev ? 'Réponds à : ' + prev.text : 'À toi d\'ouvrir le round !';
-          say(`${names[who]} : écris ta ligne et DROP !`);
-          ({ line, timeUsed } = await human(ed, setSubmit, limit, alive));
-          if (line) {
-            const name = `${names[who]} · battle du ${stamp()}`, kept = line;
-            $('#keep').hidden = false;
-            $('#keep').onclick = () => { if (lib.add(name, kept)) { burst('SAUVÉ !'); say(`Ligne sauvée : retrouve-la dans le Studio, « Mes lignes ».`); } };
-          }
+    $('#setup').hidden = true; $('#keep').hidden = true;
+    $('.rules').open = false;
+    const lives = [LIVES, LIVES], style = [0, 0];
+    [0, 1].forEach(p => setMics(p, LIVES));
+    const playLine = (steps, who, passes) => player.play({ steps }, { bpm: () => lvl[3], loop: () => false, passes, onEvent: e => onHit(e, who) });
+    let target = null; // la réponse que le prochain joueur doit reprendre
+    let who = cpu ? 1 : 0;
+    for (let turn = 0; turn < MAX_TURNS && lives[0] > 0 && lives[1] > 0; turn++, who = 1 - who) {
+      const L = lenAt(turn), need = target ? target.length : 0;
+      $('#cmp').innerHTML = ''; $('#cards').innerHTML = ''; $('#total').textContent = '';
+      $('#who').textContent = names[who];
+      $('#phase').textContent = `Échange ${turn + 1} · ${names[who]} · réponse de ${L} temps`;
+
+      // 1. Écoute de la phrase à reprendre (texte visible), puis on la cache.
+      if (target && !(cpu && who === 1)) {
+        $('#said').textContent = 'À reprendre : ' + target.map(s => s.raw).join(' ');
+        say(`${names[who]}, écoute bien…`);
+        await playLine(target, 1 - who, 2);
+        if (!alive()) return;
+        $('#said').textContent = 'À reprendre : ' + hideLine(need) + `  — puis ta réponse de ${L} temps`;
+      }
+
+      // 2. Écriture : reprise + réponse.
+      let line, timeUsed;
+      const limit = timed ? Math.round(lvl[1] + (need + L) * lvl[2]) : 0;
+      if (cpu && who === 1) {
+        $('#said').textContent = '…';
+        say('MC Krash réfléchit…'); await wait(900);
+        if (!alive()) return;
+        const err = lvl[4] * (1 + need / 8);
+        line = (target ? B.cpuCopy(target, err, lvlKey) : []).concat(B.cpuAnswer(L, lvlKey)).join(' ');
+        timeUsed = limit * rnd(0.3, 0.8);
+      } else {
+        cur.need = need; cur.L = L; $('#need').hidden = false;
+        ed.set('');
+        say(need ? `${names[who]} : reprends les ${need} temps puis ajoute ${L} temps. DROP !` : `${names[who]} : ouvre avec ${L} temps. DROP !`);
+        ({ line, timeUsed } = await human(ed, setSubmit, limit, alive));
+        if (!alive()) return;
+        cur.L = 0; $('#need').hidden = true;
+        if (line) {
+          const name = `${names[who]} · battle du ${stamp()}`, kept = line;
+          $('#keep').hidden = false;
+          $('#keep').onclick = () => { if (lib.add(name, kept)) { burst('SAUVÉ !'); say('Ligne sauvée : retrouve-la dans le Studio, « Mes lignes ».'); } };
         }
-        if (!alive()) return;
-        const parsed = B.parseLine(line);
-        $('#said').textContent = line || '(silence gênant…)';
-        say(`Au mic : ${names[who]} !`);
-        await player.play(parsed, { bpm: () => bpm, loop: () => false, passes: 2, onEvent: e => onHit(e, who) });
-        if (!alive()) return;
-        const j = B.judge(parsed, { timeUsed, timeLimit: limit, against: prev });
-        score[who] = j.total; prev = parsed;
-        $('#cards').innerHTML = j.cards.map(c => `<div class="card"><div class="j">${c.judge} · ${c.topic}</div><div class="n">${c.score.toFixed(1)}</div><small>${esc(c.comment)}</small></div>`).join('');
-        $('#total').textContent = `${names[who]} : ${j.total} / 100 — ${j.verdict}`;
-        burst(j.verdict);
-        await wait(2600);
+      }
+
+      // 3. On découpe : reprise | réponse (complétée de silences ou coupée à L temps).
+      const parsed = B.parseLine(line);
+      const rep = parsed.steps.slice(0, need);
+      const ans = parsed.steps.slice(need, need + L);
+      while (ans.length < L) ans.push(blank());
+      $('#said').textContent = line || '(silence gênant…)';
+      say(`Au mic : ${names[who]} !`);
+      await playLine(rep.concat(ans), who, 1);
+      if (!alive()) return;
+
+      // 4. Verdict de la reprise : le cœur de la battle.
+      if (target) {
+        const ok = B.compare(target, rep);
+        showCompare(target, rep, ok);
+        if (ok.every(Boolean)) burst('PARFAIT !');
+        else { lives[who]--; setMics(who, lives[who]); burst(lives[who] ? 'RATÉ ! −1 MICRO' : 'KO !'); }
+        await wait(1600);
         if (!alive()) return;
       }
-      if (score[0] === score[1]) { burst('ÉGALITÉ !'); say(`Égalité ${score[0]} partout, on rejoue le round.`); r--; }
-      else {
-        const w = score[0] > score[1] ? 0 : 1;
-        wins[w]++; setDots();
-        $('#total').textContent = `Round ${r} : ${names[0]} ${score[0]} – ${score[1]} ${names[1]}`;
-        burst(`${names[w]} !`); say(`${names[w]} remporte le round ${r}.`);
-      }
-      await wait(2200);
+
+      // 5. Les juges notent le style de la réponse (décor + départage).
+      const j = B.judge({ steps: ans, errors: parsed.errors, text: line }, { timeUsed, timeLimit: limit, minLen: L });
+      style[who] += j.total;
+      $('#cards').innerHTML = j.cards.map(c => `<div class="card"><div class="j">${c.judge} · ${c.topic}</div><div class="n">${c.score.toFixed(1)}</div>
+        <small>${esc(c.comment)}</small><ul class="crit">${c.parts.map(([n, v, w]) => `<li><span>${n} <em>${w} %</em></span><i style="width:${Math.round(v * 100)}%"></i></li>`).join('')}</ul></div>`).join('');
+      $('#total').textContent = `Style de ${names[who]} : ${j.total} / 100 (cumul ${style[who]})`;
+      target = ans;
+      await wait(2400);
       if (!alive()) return;
     }
-    const w = wins[0] > wins[1] ? 0 : 1;
+
+    const w = lives[0] !== lives[1] ? (lives[0] > lives[1] ? 0 : 1) : style[0] >= style[1] ? 0 : 1;
+    const how = lives[0] !== lives[1] ? `${lives[w]} micro${lives[w] > 1 ? 's' : ''} contre ${lives[1 - w]}` : `égalité de micros, ${style[w]} points de style contre ${style[1 - w]}`;
     const msg = cpu ? (w === 0 ? 'VICTOIRE !' : 'DÉFAITE…') : `${names[w]} GAGNE !`;
-    burst(msg); say(msg + ' La rue a parlé.');
-    $('#phase').textContent = 'Battle terminée';
+    burst(msg); say(`${msg} ${how}.`);
+    $('#phase').textContent = 'Battle terminée : ' + how;
+    $('#said').textContent = `${names[w]} remporte la battle (${how}).`;
     $('#setup').hidden = false; $('#start').textContent = 'Revanche !';
   }
 

@@ -12,8 +12,8 @@ Le son est synthétisé en direct avec Web Audio.
 Modes :
 
 - **Studio** : composition libre ; on prépare la ligne suivante pendant que ça tourne, puis on l'enchaîne ou on la superpose en couche (à la mesure suivante).
-- **Battle solo** : 3 rounds contre MC Krash, sous chrono, notés par trois juges.
-- **Versus** : deux joueurs, même clavier, avec ou sans chrono.
+- **Battle solo** : question-réponse façon Simon contre MC Krash. On reprend de mémoire la phrase de l'adversaire puis on ajoute sa réponse ; chaque erreur coûte un micro, les phrases s'allongent.
+- **Versus** : la même battle à deux sur un appareil, avec ou sans chrono.
 - **Oreille** : QTE, retrouvez la bonne écriture d'une boucle entendue.
 
 ## La grammaire en 30 secondes

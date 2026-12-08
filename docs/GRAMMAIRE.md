@@ -132,24 +132,44 @@ chrono restent collés en bas de l'écran.
 
 ## 8. Les modes de jeu (prototype)
 
-1. **Studio** (libre) : on écrit, ça boucle, on modifie en direct (live coding). La palette
-   de bulles insère le vocabulaire et les techniques au curseur.
-2. **Battle solo** contre MC Krash, au meilleur des 3 rounds. L'adversaire pose une ligne, tu
-   réponds sous chrono (Rookie 30 s, Pro 22 s, Légende 16 s).
-3. **Versus** : deux joueurs sur le même clavier, avec ou sans chrono (« vraie battle »).
-4. **Oreille** (QTE) : on entend une boucle, on choisit la bonne écriture parmi trois avant la
+1. **Studio** (libre) : voir section 7.
+2. **Battle solo** contre MC Krash (Rookie, Pro, Légende) et **Versus** à deux sur le même
+   appareil : la battle « Simon », ci-dessous.
+3. **Oreille** (QTE) : on entend une boucle, on choisit la bonne écriture parmi trois avant la
    fin du chrono. C'est l'approche « jeu de rythme classique », et ça apprend la grammaire.
 
-### Les juges
+### La battle « Simon » : question-réponse
 
-| Juge | Regarde |
+1. **Ouverture** : le premier joueur pose une phrase de 2 temps (MC Krash ouvre en solo).
+2. **Écoute** : la phrase de l'adversaire est jouée deux fois, texte affiché, puis le texte se
+   cache.
+3. **Reprise + réponse** : on tape la phrase **de mémoire**, à l'identique, puis on **ajoute
+   sa réponse** de même longueur. Cette réponse est ce que l'autre devra reprendre. Une réponse
+   trop courte est complétée par des silences, une trop longue est coupée.
+4. **Micros** : 3 chacun. Une reprise avec au moins une erreur coûte 1 micro. La comparaison
+   se fait **à l'oreille**, temps par temps : instrument, position dans le temps, accent.
+   `B` = `Boum` = `P`, `t` = `ts`, mais `Tak` ≠ `TAK`. Les ghost notes ne comptent pas.
+5. **Montée** : tous les deux échanges, la phrase gagne un temps (2 → 8, 14 échanges).
+6. **Victoire** : sans micro, on perd. Sinon, le plus de micros gagne ; à égalité, le cumul
+   des points de style des juges départage.
+
+Chrono d'écriture = base + secondes par temps à taper (reprise + réponse) :
+Rookie 10 s + 3 s/temps, Pro 8 s + 2,2 s/temps, Légende 6 s + 1,6 s/temps. Plus le niveau est
+haut, moins MC Krash se trompe et plus ses réponses sont techniques.
+
+**Stratégie** : poser une réponse dure à retenir (contractions, accents placés, silences,
+techniques), mais qu'on arrive soi-même à écrire avant la fin du chrono.
+
+### Les juges (style de la réponse, pour le décor et le départage)
+
+| Juge | Critères (poids) |
 |---|---|
-| DJ Trame — Technique | chops, flares, roulements, accords, échos ; variété d'instruments ; densité |
-| Lady Bulle — Groove | kick sur le 1 et caisse sur les temps 2 et 4 ; syncopes ; nuances |
-| Grand Tag — Vitesse | temps restant au chrono ; ambition de la ligne |
+| DJ Trame · Technique | techniques 45 % (chops, flares, roulements, accords, échos, effets), variété d'instruments 30 %, densité de sons 25 % |
+| Lady Bulle · Groove | kick sur le 1 et caisse sur les temps 2 et 4 (40 %), syncopes 35 %, nuances ghost/normal/accent 25 % |
+| Grand Tag · Vitesse | temps restant au chrono 60 %, ambition de la ligne 40 % |
 
-Tout est pondéré par la longueur (au moins une mesure) et la validité (syllabes reconnues).
-Recopier la ligne de l'adversaire divise le score par trois.
+Chaque juge note sur 10. Tout est multiplié par la longueur (rapportée à la longueur demandée)
+et par la validité (part de syllabes reconnues). Chaque carte affiche le détail des critères.
 
 ## 9. Pistes pour la suite
 
@@ -157,8 +177,9 @@ Recopier la ligne de l'adversaire divise le score par trois.
   touche (B, T, K…) au bon moment. Le clavier devient un clavier sténo (accords de touches).
 - **Saisie sténo** : des accords de touches (ex. `S`+`K` = `Kch`) pour écrire plus vite que
   lettre par lettre, et récompenser la vitesse de frappe en battle.
-- **Réponse au rythme** : en battle, bonus si on reprend un motif adverse et qu'on le
-  « retourne » (même squelette, techniques en plus) : la réponse est au cœur des vraies battles.
+- **Simon cumulatif** : variante où l'on reprend toute la chaîne depuis le début, pas seulement
+  la dernière réponse.
+- **Écoute seule** au niveau Légende : la phrase n'est jamais affichée, seulement jouée.
 - **Public** : jauge de foule qui réagit en direct (cris, bras levés) selon le juge Groove.
 - **Multijoueur en ligne** et partage de lignes par lien.
 - **Synthèse vocale** : remplacer la boîte à rythmes par des échantillons de vraie voix (avec
