@@ -172,7 +172,13 @@ style des juges départage.
 restantes, la phrase en vignettes (surlignées au temps, cachées après les boucles de lecture),
 la reprise qui se colore vert/rouge pendant qu'on la joue, et les notes des juges quelques
 secondes. Elle reste collée en haut de l'écran pendant la battle. Les règles s'ouvrent en
-fenêtre à la première visite, puis via le bouton « Règles ».
+fenêtre à la première visite, puis via le bouton « Règles » de l'en-tête (avec « Abandonner »
+pendant la partie). La ligne qu'on tape s'affiche dans une bande d'une ligne, de hauteur fixe
+(bleu = reprise, rose = ajout, barré = en trop) : rien ne bouge sous les doigts.
+
+**Écran de fin** : VICTOIRE ou DÉFAITE, puis le bilan des deux joueurs (micros restants,
+reprises parfaites, plus longue phrase ou chaîne reprise sans faute, style des juges), un
+conseil, et les boutons Revanche, Changer les réglages, Sauver mes lignes (dans le Studio).
 
 **Vocabulaire par paliers** : Bases (kick, caisses, charleys, silences), Couleurs (basses,
 caisses et charleys en plus, scratch, clic, crash), Altérations (effets et techniques).

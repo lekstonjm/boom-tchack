@@ -259,3 +259,47 @@ body[data-mode=battle] .stage,body[data-mode=versus] .stage{position:sticky;top:
 .reps{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:3px 6px;box-shadow:2px 2px 0 var(--ink)}
 .reps:empty{display:none}
 @media (max-width:600px){.reps i{width:13px;height:13px}.hmid{top:36px}}
+/* ---------- en-tête : boutons de battle ---------- */
+.hbtns{display:none;gap:8px;flex-wrap:wrap}
+body[data-mode=battle] .hbtns,body[data-mode=versus] .hbtns{display:flex}
+#hquit{display:none}
+body[data-playing] #hquit{display:inline-flex;align-items:center}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:18px;box-shadow:3px 3px 0 var(--ink)}
+/* ---------- éditeur stable : rien ne saute ---------- */
+.grid{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:68px;padding:4px 2px 6px;scrollbar-width:thin}
+.errs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.5em;min-height:0}
+.stats{flex-wrap:nowrap;overflow:hidden;height:28px}
+.stats span{flex:none}
+.legend{margin:0 0 4px;font-size:13px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip-view .grid{min-height:0;height:46px;align-items:center;gap:4px}
+.strip-view .stats{display:none}
+.tok{flex:none;border:2.5px solid var(--ink);border-radius:6px;padding:4px 8px;background:#fff;font:600 15px/1.2 ui-monospace,Menlo,monospace}
+.tok.rep{background:#dff3ff}.tok.ans{background:#ffe6f1}.tok.over{opacity:.35;text-decoration:line-through}
+.tok.empty{border-style:dashed;color:#777;font-weight:400}
+.tiers{flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+.tier,.tiers .back{flex:none}
+/* ---------- écran de fin ---------- */
+.end{text-align:center}
+.end-burst{display:inline-block;margin:6px auto 4px;padding:.55em 1.1em;font:400 clamp(44px,9vw,76px)/1 Bangers,Impact,sans-serif;
+  -webkit-text-stroke:2px var(--ink);text-shadow:5px 5px 0 var(--ink);border:4px solid var(--ink);transform:rotate(-4deg);
+  clip-path:polygon(50% 0,60% 14%,78% 4%,80% 22%,100% 20%,88% 40%,100% 58%,82% 64%,88% 90%,64% 78%,50% 100%,38% 80%,14% 92%,18% 66%,0 60%,12% 42%,0 22%,20% 22%,22% 2%,40% 14%)}
+.end-burst.win{background:var(--yel) radial-gradient(circle,rgba(232,32,42,.3) 3px,transparent 3.5px) 0 0/12px 12px;color:var(--red)}
+.end-burst.lose{background:#9AA0A6 radial-gradient(circle,rgba(0,0,0,.25) 3px,transparent 3.5px) 0 0/12px 12px;color:#fff}
+.end-how{font-weight:600;margin:8px 0}
+.end-tab{border-collapse:collapse;margin:8px auto;min-width:min(100%,420px)}
+.end-tab th,.end-tab td{border:2px solid var(--ink);padding:6px 10px;text-align:center}
+.end-tab thead th{background:var(--yel);font:400 20px/1 Bangers,Impact,sans-serif;letter-spacing:.03em}
+.end-tab tbody th{text-align:left;background:#fff}
+.end-tip{font-style:italic;color:#444}
+.end-btns{justify-content:center;margin-top:12px}
+@media (max-width:600px){
+  .hbtns{width:100%}
+  .tier{font-size:15px;padding:5px 9px;min-height:36px}
+  .tiers .back{min-height:36px;padding:3px 8px}
+  .legend{font-size:12px}
+}
+@media (max-width:600px){
+  .dropbar{flex-wrap:nowrap;gap:6px}
+  .dropbar .btn{flex:none;padding:6px 12px}
+  .dropbar .cartouche{font-size:12px;padding:3px 6px;white-space:nowrap}
+}

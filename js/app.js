@@ -99,6 +99,7 @@
       </div>
       <p class="errs" aria-live="polite"></p>
       <div class="grid"></div>
+      <p class="legend"></p>
       <div class="stats"></div>
       <div class="tiers row">${TIERS.map((t, i) => `<button class="tier" type="button" data-tier="${i}" aria-pressed="true">${t}</button>`).join('')}
         <button class="chip back" type="button" data-glue="back" title="Retirer le dernier mot">⌫ mot</button></div>
@@ -107,6 +108,9 @@
         return `<button class="chip" type="button" data-ins="${esc(ins)}" data-glue="${glue || ''}" style="--c:${glue || label ? '#fff' : tint(ins)}" title="${esc(label || ins)}">${esc(ins)}${label ? ' <small>' + label + '</small>' : ''}</button>`;
       }).join('')}</div></div>`).join('')}</div>`;
     const input = $('.line', host), errs = $('.errs', host), grid = $('.grid', host), stats = $('.stats', host);
+    if (opts.strip) host.classList.add('strip-view');
+    $('.legend', host).textContent = opts.strip ? (opts.legend || '')
+      : 'Chaque case = un temps · couleur = instrument · hauteur de la barre = nuance (ghost, normal, ACCENT) · largeur = place dans le temps';
     function setTiers(list) {
       host.querySelectorAll('.tier').forEach(b => b.setAttribute('aria-pressed', list.includes(+b.dataset.tier)));
       host.querySelectorAll('.pg').forEach(g => { g.hidden = !list.includes(+g.dataset.tier); });
@@ -130,6 +134,14 @@
       parsed = B.parseLine(input.value);
       errs.textContent = parsed.errors.length ? '⚠ ' + parsed.errors.slice(0, 3).join(' · ') : '';
       const bars = new Set(parsed.bars);
+      if (opts.strip) {
+        grid.innerHTML = parsed.steps.length
+          ? parsed.steps.map((s, i) => `<span class="tok ${opts.cellClass ? opts.cellClass(i) : ''}">${esc(s.raw)}</span>`).join('')
+          : '<span class="tok empty">Ta ligne s\'affiche ici</span>';
+        grid.scrollLeft = grid.scrollWidth;
+        if (opts.onChange) opts.onChange(parsed);
+        return;
+      }
       grid.innerHTML = parsed.steps.map((s, i) => `<div class="cell${bars.has(i) && i ? ' bar' : ''}${opts.cellClass ? ' ' + opts.cellClass(i) : ''}"><span class="tk">${esc(s.raw)}</span><div class="ev">${s.events.map(e =>
         `<i style="left:${e.t * 100}%;width:${e.dur * 100}%;height:${30 + e.vel * 70}%;--c:${B.INSTRUMENTS[e.inst].color}"></i>`).join('')}</div></div>`).join('');
       const m = B.metrics(parsed), c = m.counts;
@@ -137,6 +149,7 @@
         `${m.steps} temps`, `${m.hits} sons`, `${c.instruments} instruments`, c.chops && `${c.chops} chops`, c.flares && `${c.flares} flares`,
         c.rolls && `${c.rolls} roulements`, c.chords && `${c.chords} accords`, c.echoes && `${c.echoes} échos`, c.effects && `${c.effects} effets`,
       ].filter(Boolean).map(t => `<span>${t}</span>`).join('') : '<span>Clique les bulles ou tape directement.</span>';
+      grid.scrollLeft = grid.scrollWidth;
       if (opts.onChange) opts.onChange(parsed);
     }
     function insert(ins, glue) {
@@ -365,17 +378,10 @@
                  <input class="line nm" id="nm1" value="Joueur 2" aria-label="Nom joueur 2">
                  <select id="chrono" class="btn y" aria-label="Boucles"><option value="4">4 boucles max</option><option value="0">Sans limite</option></select>`}
         <button class="btn go" id="start" type="button">Lancer la battle !</button>
-        <button class="btn" id="rbtn" type="button">Règles</button>
-      </div>
-      <div class="row" id="ingame" hidden>
-        <span class="cartouche" id="need">–</span>
-        <button class="btn" id="rbtn2" type="button">Règles</button>
-        <button class="btn" id="quit" type="button">Abandonner</button>
-        <button class="btn y" id="keep" type="button" hidden>Sauver ma ligne</button>
       </div>
       <div id="ed"></div>
-      <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP ! (Entrée)</button>
-        <span class="cartouche" id="secs">–</span></div>
+      <div class="row dropbar"><button class="btn go" id="drop" type="button" disabled>DROP !</button>
+        <span class="cartouche" id="secs">–</span><span class="cartouche alt" id="need">–</span></div>
       <details class="jd"><summary>Détail des juges (dernière réponse)</summary><div class="cards" id="cards"></div><div class="total" id="total"></div></details>`;
     $('#hud').innerHTML = `
       <div class="hp l"><b id="hn0">${cpu ? 'Toi' : 'Joueur 1'}</b><span class="mics" id="d0"></span></div>
@@ -387,6 +393,7 @@
     let submit = null;
     const ed = editor($('#ed'), {
       tiers: cpu ? LEVELS[2].tiers : [0, 1],
+      strip: true, legend: 'Bleu = reprise · rose = ajout · barré = en trop',
       onEnter: () => submit && submit(),
       cellClass: i => i < cur.need ? 'rep' : i < cur.need + cur.L ? 'ans' : 'over',
       onChange: p => {
@@ -398,8 +405,6 @@
     ed.enable(false);
     if (cpu) $('#lvl').onchange = ev => ed.setTiers(LEVELS[ev.target.value].tiers);
     $('#drop').onclick = () => submit && submit();
-    $('#rbtn').onclick = $('#rbtn2').onclick = showRules;
-    $('#quit').onclick = () => go(kind);
     $('#start').onclick = () => run(kind, ed, f => { submit = f; }, cur);
     say(cpu ? 'Choisis la règle et le niveau, puis lance la battle.' : 'Choisis la règle, entrez vos noms et lancez.');
     rulesOnce();
@@ -454,8 +459,10 @@
     const reps = cpu ? lv.reps : +$('#chrono').value;
     const names = cpu ? ['Toi', 'MC Krash'] : [$('#nm0').value.trim() || 'Joueur 1', $('#nm1').value.trim() || 'Joueur 2'];
     $('#hn0').textContent = names[0]; $('#hn1').textContent = names[1];
-    $('#setup').hidden = true; $('#ingame').hidden = false; $('#keep').hidden = true;
+    $('#setup').hidden = true;
+    document.body.dataset.playing = '1';
     const lives = [LIVES, LIVES], style = [0, 0];
+    const stats = [0, 1].map(() => ({ tries: 0, perfect: 0, longest: 0, lines: [] }));
     [0, 1].forEach(p => setMics(p, LIVES));
     const maxTurns = simon ? 30 : 14;
     const lenAt = turn => simon ? (turn ? 1 : 2) : Math.min(8, 2 + Math.floor(turn / 2));
@@ -520,11 +527,7 @@
         ({ line, timeUsed } = await writeTurn(ed, setSubmit, q.d.ended));
         if (!alive()) return;
         cur.L = 0;
-        if (line) {
-          const name = `${names[who]} · battle du ${stamp()}`, kept = line;
-          $('#keep').hidden = false;
-          $('#keep').onclick = () => { if (lib.add(name, kept)) { burst('SAUVÉ !'); say('Ligne sauvée : retrouve-la dans le Studio, « Mes lignes ».'); } };
-        }
+        if (line) stats[who].lines.push(line);
       }
       // --- découpe : reprise | ajout
       const parsed = B.parseLine(line);
@@ -533,6 +536,7 @@
       const ok = need ? B.compare(target, rep) : [];
       const perfect = ok.every(Boolean);
       if (!perfect) lives[who]--;
+      if (need) { stats[who].tries++; if (perfect) { stats[who].perfect++; stats[who].longest = Math.max(stats[who].longest, need); } }
       const nextTarget = simon ? target.concat(ans) : ans;
       const over = !lives[who] || turn + 1 >= maxTurns;
       const perfSteps = pad(rep.concat(ans), unitFor(need + L));
@@ -569,12 +573,47 @@
     shown = null;
     const w = lives[0] !== lives[1] ? (lives[0] > lives[1] ? 0 : 1) : style[0] >= style[1] ? 0 : 1;
     const how = lives[0] !== lives[1] ? `${lives[w]} micro${lives[w] > 1 ? 's' : ''} contre ${lives[1 - w]}` : `égalité de micros, ${style[w]} points de style contre ${style[1 - w]}`;
+    const won = !cpu || w === 0;
     const msg = cpu ? (w === 0 ? 'VICTOIRE !' : 'DÉFAITE…') : `${names[w]} GAGNE !`;
-    await wait(1200);
+    delete document.body.dataset.playing;
+    await wait(1000);
     if (!alive()) return;
     burst(msg); say(`${msg} ${how}.`);
     $('#hphase').textContent = msg;
-    $('#setup').hidden = false; $('#ingame').hidden = true; $('#start').textContent = 'Revanche !';
+    $('#setup').hidden = false; $('#start').textContent = 'Revanche !';
+    await wait(1500);
+    if (!alive()) return;
+    endScreen({ cpu, won, msg, how, names, lives, style, stats, rule: simon ? 'Simon' : 'Question-réponse', level: cpu ? lv.name : '' });
+  }
+
+  // Écran de fin : verdict, bilan des deux joueurs, revanche.
+  function endScreen(r) {
+    const d = $('#end'); if (!d) return;
+    const row = (label, f) => `<tr><th>${label}</th>${[0, 1].map(p => `<td>${f(p)}</td>`).join('')}</tr>`;
+    $('#end-body').innerHTML = `
+      <div class="end-burst ${r.won ? 'win' : 'lose'}">${esc(r.msg)}</div>
+      <p class="end-how">${esc(r.how)} · ${r.rule}${r.level ? ' · ' + r.level : ''}</p>
+      <div class="scroll"><table class="end-tab">
+        <thead><tr><th></th>${r.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${row('Micros restants', p => `${r.lives[p]} / ${LIVES}`)}
+          ${row('Reprises parfaites', p => `${r.stats[p].perfect} / ${r.stats[p].tries}`)}
+          ${row(r.rule === 'Simon' ? 'Plus longue chaîne reprise' : 'Plus longue phrase reprise', p => r.stats[p].longest ? r.stats[p].longest + ' temps' : '–')}
+          ${row('Style (juges)', p => r.style[p])}
+        </tbody></table></div>
+      <p class="end-tip">${r.cpu && !r.won ? 'Astuce : écris la reprise pendant que la phrase tourne encore, et garde ta réponse courte en mots mais riche en accents.' : r.cpu && r.level === 'Rookie' ? 'Prêt pour le niveau Pro ? La phrase ne reste visible qu\'une boucle.' : 'La rue a parlé.'}</p>`;
+    const mine = r.cpu ? r.stats[0].lines : r.stats[0].lines.concat(r.stats[1].lines);
+    $('#end-save').hidden = !mine.length;
+    $('#end-save').disabled = false; $('#end-save').textContent = 'Sauver mes lignes';
+    $('#end-save').onclick = () => {
+      const t = stamp();
+      mine.forEach((l, i) => lib.add(`Battle du ${t} · ligne ${i + 1}`, l));
+      $('#end-save').textContent = `${mine.length} ligne${mine.length > 1 ? 's' : ''} sauvée${mine.length > 1 ? 's' : ''} (Studio)`;
+      $('#end-save').disabled = true;
+    };
+    $('#end-again').onclick = () => { d.close(); $('#start').click(); };
+    $('#end-setup').onclick = () => { d.close(); panel.scrollIntoView({ behavior: 'smooth' }); };
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
   }
 
   /* ---------- Oreille (QTE : choisis la bonne écriture) ---------- */
@@ -629,6 +668,8 @@
   function go(mode) {
     if (!MODES[mode]) mode = 'studio';
     state.run++; clearInterval(state.tick); player.stop(); fx.innerHTML = ''; $('#hud').innerHTML = '';
+    delete document.body.dataset.playing;
+    ['#end', '#rules'].forEach(q => { const d = $(q); if (d && d.open) d.close(); });
     document.body.dataset.mode = mode;
     if (state.mixer) { state.mixer.stop(); state.mixer = null; }
     state.mode = mode;
@@ -640,5 +681,7 @@
     if (b) { history.replaceState(null, '', '#' + b.dataset.mode); go(b.dataset.mode); }
   });
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+  $('#hrules').onclick = showRules;
+  $('#hquit').onclick = () => go(state.mode);
   go(location.hash.slice(1));
 }

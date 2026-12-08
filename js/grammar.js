@@ -263,7 +263,7 @@
       variety: clamp((insts.size - 1) / 6),
       density: clamp(evs.length / Math.max(1, steps) / 2),
       technique: clamp((chops + flares * 1.5 + rolls * 1.5 + chords + echoes + effects) / Math.max(4, steps * 0.7)),
-      dynamics: (vels.size - 1) / 2,
+      dynamics: Math.max(0, (vels.size - 1) / 2),
       syncopation: evs.length ? clamp(offbeat / evs.length * 1.6) : 0,
       groove: groove / nBars,
       length: clamp(steps / 8),

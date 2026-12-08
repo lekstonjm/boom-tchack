@@ -17,6 +17,10 @@
     <button data-mode="versus">Versus</button>
     <button data-mode="oreille">Oreille</button>
   </nav>
+  <div class="hbtns">
+    <button class="btn sm" id="hrules" type="button">Règles</button>
+    <button class="btn sm" id="hquit" type="button">Abandonner</button>
+  </div>
 </header>
 
 <main>
@@ -142,6 +146,15 @@
     <li><b>Grand Tag · Vitesse</b> : boucles restantes 60 %, ambition de la ligne 40 %.</li>
   </ul>
   <form method="dialog"><button class="btn go" type="submit">C'est parti !</button></form>
+</dialog>
+
+<dialog class="modal end" id="end" aria-label="Fin de la battle">
+  <div id="end-body"></div>
+  <div class="row end-btns">
+    <button class="btn go" id="end-again" type="button">Revanche !</button>
+    <button class="btn y" id="end-setup" type="button">Changer les réglages</button>
+    <button class="btn alt" id="end-save" type="button">Sauver mes lignes</button>
+  </div>
 </dialog>
 
 <script src="js/grammar.js"></script>
