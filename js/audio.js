@@ -201,7 +201,8 @@
    * Chaque couche boucle sur sa propre longueur (polymétrie possible).
    * Les changements (superposer, remplacer, retirer) tombent sur la mesure suivante ;
  * « enchaîner » (replace) attend la fin de la boucle en cours, pour ne jamais couper une phrase. */
-  function Mixer(o) { this.o = o; this.layers = []; this.pending = []; this.timer = null; this.visual = new Set(); this.g = 0; this.uid = 0; }
+  // o.bar : taille de la grille en pas (8 = mesure de croches au Studio, 1 = chaque temps en battle)
+  function Mixer(o) { this.o = o; this.bar = o.bar || 8; this.layers = []; this.pending = []; this.timer = null; this.visual = new Set(); this.g = 0; this.uid = 0; }
   Mixer.prototype.running = function () { return !!this.timer; };
   Mixer.prototype.queue = function (op) {
     op.id = op.id || ++this.uid;
@@ -221,7 +222,7 @@
   Mixer.prototype.apply = function () {
     const g = this.g;
     // fin de boucle : toutes les couches calées sur la mesure sont revenues à leur premier temps
-    const loopEnd = this.layers.every(l => l.keep || l.steps.length % 8 || (g - l.start) % l.steps.length === 0);
+    const loopEnd = this.layers.every(l => l.keep || l.steps.length % this.bar || (g - l.start) % l.steps.length === 0);
     const now = this.pending.filter(op => op.type !== 'replace' || loopEnd);
     if (!now.length) return false;
     this.pending = this.pending.filter(op => !now.includes(op));
@@ -251,7 +252,7 @@
     // premier tick différé : tout ce qui est mis en file dans le même élan tombe sur le temps 1
     const tick = function () {
       while (next < ctx.currentTime + 0.12) {
-        if (self.g % 8 === 0 && self.pending.length && self.apply() && o.onBar) later(next, o.onBar);
+        if (self.g % self.bar === 0 && self.pending.length && self.apply() && o.onBar) later(next, o.onBar);
         if (!self.layers.length) { self.stop(); return; }
         const sd = 60 / o.bpm() / 2, at = next;
         let i = 0, changed = false;

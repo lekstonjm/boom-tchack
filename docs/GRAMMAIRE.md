@@ -146,14 +146,22 @@ tourne **en boucle** pendant qu'on écrit. DROP (ou Entrée) envoie la ligne, qu
 démarre aussitôt pour l'adversaire. Le nombre de boucles remplace le chrono : à la dernière,
 ce qui est écrit part tel quel.
 
-| Niveau | Boucles | Texte visible | Vocabulaire de départ | BPM |
+En battle, **un mot = un temps** (une noire au BPM du niveau ; les syllabes d'un mot se partagent
+toujours son temps) et chaque phrase boucle **sur sa propre longueur**, sans silence de
+remplissage : 2 mots font une boucle de 2 temps, 3 mots une boucle de 3 temps, etc. La mesure
+change donc à chaque ajout, et le DROP tombe toujours à la fin d'une boucle.
+
+Le nombre de boucles s'adapte à la longueur : au moins le minimum du niveau, et assez de boucles
+pour laisser environ 2,2 s (Rookie), 1,7 s (Pro) ou 1,3 s (Légende) par mot à écrire, plus 3 s
+(16 boucles au plus).
+
+| Niveau | Boucles (min.) | Texte visible | Vocabulaire de départ | BPM |
 |---|---|---|---|---|
-| Rookie | 5 | 2 boucles | Bases | 88 |
-| Pro | 4 | 1 boucle | Bases, Couleurs | 94 |
+| Rookie | 5 | 6 s | Bases | 88 |
+| Pro | 4 | 3 s | Bases, Couleurs | 94 |
 | Légende | 3 | jamais (bulles seules) | tout | 100 |
 
-En Versus : 4 boucles ou sans limite. Une boucle dure une mesure (8 temps), ou deux mesures
-quand il y a plus de 8 temps à écrire.
+En Versus : 4 boucles minimum (même calcul, au tempo Pro) ou sans limite.
 
 **Deux règles :**
 

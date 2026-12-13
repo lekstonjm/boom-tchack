@@ -349,12 +349,16 @@
   }
 
   /* ---------- Battle en flow continu (solo contre MC Krash, ou versus) ----------
-   * La phrase à reprendre tourne en boucle (nombre de boucles limité) pendant qu'on écrit ;
-   * le DROP s'enchaîne à la fin de la boucle. Deux règles : question-réponse, ou Simon (chaîne). */
+   * Un mot = un temps, et la phrase boucle sur sa propre longueur (2 mots = mesure à 2 temps,
+   * 3 mots = 3 temps…) : pas de silence de remplissage. On écrit pendant qu'elle tourne ;
+   * le DROP s'enchaîne à la fin de la boucle. Deux règles : question-réponse, ou Simon (chaîne).
+   * Le nombre de boucles s'adapte à la longueur : au moins `reps`, et assez pour `sec` secondes
+   * par mot à écrire (plus une marge). show : secondes de texte visible ; cpuAt : part des
+   * boucles que MC Krash laisse passer avant de répondre. */
   const LEVELS = {
-    1: { name: 'Rookie', reps: 5, show: 2, bpm: 88, err: 0.1, tiers: [0], cpuAt: 2 },
-    2: { name: 'Pro', reps: 4, show: 1, bpm: 94, err: 0.06, tiers: [0, 1], cpuAt: 2 },
-    3: { name: 'Légende', reps: 3, show: 0, bpm: 100, err: 0.035, tiers: [0, 1, 2], cpuAt: 1 },
+    1: { name: 'Rookie', reps: 5, sec: 2.2, show: 6, bpm: 88, err: 0.1, tiers: [0], cpuAt: 0.45 },
+    2: { name: 'Pro', reps: 4, sec: 1.7, show: 3, bpm: 94, err: 0.06, tiers: [0, 1], cpuAt: 0.35 },
+    3: { name: 'Légende', reps: 3, sec: 1.3, show: 0, bpm: 100, err: 0.035, tiers: [0, 1, 2], cpuAt: 0.25 },
   };
   const LIVES = 3;
   const RULES_SEEN = 'boomtchack.regles';
@@ -367,7 +371,6 @@
   }
   const blank = () => ({ raw: '.', events: [], meta: {} });
   const pad = (steps, n) => { const o = steps.slice(0, n); while (o.length < n) o.push(blank()); return o; };
-  const unitFor = n => Math.max(8, Math.ceil(n / 8) * 8);
 
   function battle(kind) {
     show(true);
@@ -470,7 +473,7 @@
     const id = ++state.run, alive = () => id === state.run && state.mode === kind;
     const cpu = kind === 'battle', simon = $('#rule').value === 'simon';
     const lvKey = cpu ? +$('#lvl').value : 2, lv = LEVELS[lvKey];
-    const reps = cpu ? lv.reps : +$('#chrono').value;
+    const baseReps = cpu ? lv.reps : +$('#chrono').value;
     const names = cpu ? ['Toi', 'MC Krash'] : [$('#nm0').value.trim() || 'Joueur 1', $('#nm1').value.trim() || 'Joueur 2'];
     $('#hn0').textContent = names[0]; $('#hn1').textContent = names[1];
     $('#setup').hidden = true;
@@ -480,10 +483,13 @@
     [0, 1].forEach(p => setMics(p, LIVES));
     const maxTurns = simon ? 30 : 14;
     const lenAt = turn => simon ? (turn ? 1 : 2) : Math.min(8, 2 + Math.floor(turn / 2));
-    const stepDur = 60 / lv.bpm / 2;
+    const stepDur = 60 / lv.bpm; // un mot = un temps
+    // boucles accordées pour écrire `words` mots sur une boucle de `len` temps
+    const loopsFor = (len, words) => baseReps && Math.min(16, Math.max(baseReps, Math.ceil((words * lv.sec + 3) / (len * stepDur))));
     let shown = null, perfMarks = null;
     const mix = state.mixer = new A.Mixer({
-      bpm: () => lv.bpm,
+      bar: 1, // les changements tombent sur n'importe quel temps : la fin de la boucle en cours
+      bpm: () => lv.bpm / 2, // le mixeur compte en croches : un pas = un temps à lv.bpm
       onEvent: (e, li, l) => { if (l.who != null) onHit(e, l.who); },
       onStep: (lid, idx, l) => {
         if (!alive() || l.d !== shown) return;
@@ -496,11 +502,14 @@
       },
     });
     // le clic de fond : la musique ne s'arrête jamais entre deux phrases
-    const pulse = B.parseLine('cl . cl . cl . cl .');
+    const pulse = B.parseLine('cl');
     pulse.steps.forEach(s => s.events.forEach(e => { e.vel = 0.22; }));
     mix.queue({ type: 'add', keep: true, parsed: pulse });
 
-    const question = (steps, need, L, author) => deferredOp({ type: 'replace', parsed: { steps: pad(steps, unitFor(need + L)) }, maxCycles: reps, who: author, tag: 'q' });
+    const question = (steps, need, L, author) => {
+      const len = Math.max(1, need || L);
+      return deferredOp({ type: 'replace', parsed: { steps: pad(steps, len) }, maxCycles: loopsFor(len, need + L), who: author, tag: 'q' });
+    };
     let target = [], who = cpu ? 1 : 0;
     // MC Krash ouvre tout de suite ; le joueur, lui, écrit sur le clic de fond
     let q = cpu ? null : question([], 0, lenAt(0), null);
@@ -508,6 +517,7 @@
 
     for (let turn = 0; turn < maxTurns; turn++, who = 1 - who) {
       const L = lenAt(turn), need = target.length;
+      const reps = q ? q.maxCycles : 0;
       if (q) await q.d.started;
       if (!alive()) return;
       // --- la phrase à reprendre tourne : on l'affiche, puis on la cache
@@ -519,11 +529,12 @@
       say(need ? `${names[who]} : reprends ${simon ? 'la chaîne' : 'la phrase'}${visible ? '' : ' (de mémoire !)'}, ajoute ${L} ${L > 1 ? 'temps' : 'mot'}, DROP.` : `${names[who]} : ouvre avec ${L} temps, DROP.`);
       let cpuGo = null;
       const cpuWhen = new Promise(r => { cpuGo = r; });
-      const cpuAt = Math.min(Math.max(1, lv.cpuAt + Math.round(Math.random())), Math.max(1, reps - 1));
+      const cpuAt = Math.min(Math.max(1, Math.round(reps * (lv.cpuAt + Math.random() * 0.15))), Math.max(1, reps - 1));
+      const loopSec = Math.max(1, need || L) * stepDur;
       if (q) q.d.cycle = c => {
         if (!alive()) return;
         hudReps(c, reps);
-        if (need && c >= lv.show) hudLine(target, { hide: true, cls: () => 'q' });
+        if (need && c * loopSec >= lv.show) hudLine(target, { hide: true, cls: () => 'q' });
         $('#secs').textContent = reps ? `Boucle ${Math.min(c + 1, reps)}/${reps}` : `Boucle ${c + 1}`;
         if (c >= cpuAt) cpuGo();
       };
@@ -554,12 +565,12 @@
       if (need) { stats[who].tries++; if (perfect) { stats[who].perfect++; stats[who].longest = Math.max(stats[who].longest, need); } }
       const nextTarget = simon ? target.concat(ans) : ans;
       const over = !lives[who] || turn + 1 >= maxTurns;
-      const perfSteps = pad(rep.concat(ans), unitFor(need + L));
+      const perfSteps = rep.concat(ans);
       const nextQ = over ? null : question(nextTarget, nextTarget.length, lenAt(turn + 1), who);
       const perf = deferredOp({ type: 'replace', parsed: { steps: perfSteps }, maxCycles: 1, who, tag: 'perf', next: nextQ });
       mix.queue(perf);
       say(`DROP ! ${names[who]} enchaîne à la fin de la boucle.`);
-      const lim = reps ? reps * unitFor(need + L) * stepDur : 0;
+      const lim = reps ? reps * Math.max(1, need || L) * stepDur : 0;
       const j = B.judge(simon ? { steps: rep.concat(ans), errors: parsed.errors, text: line } : { steps: ans, errors: parsed.errors, text: line },
         { timeUsed, timeLimit: lim, minLen: simon ? need + L : L });
       style[who] += j.total;
